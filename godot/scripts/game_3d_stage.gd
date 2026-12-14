@@ -4,7 +4,7 @@ extends Node3D
 
 @export var camera_size: float = 19.2
 @export var camera_position: Vector3 = Vector3(0, 30, 6)
-@export var ambient_color: Color = Color("#b9cce5")
+@export var ambient_color: Color = Color("#a4a9b0")
 @export var background_color: Color = Color("#101b30")
 
 var game_camera: Camera3D
@@ -16,7 +16,7 @@ func _ready() -> void:
     env.background_color = background_color
     env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
     env.ambient_light_color = ambient_color
-    env.ambient_light_energy = 0.65
+    env.ambient_light_energy = 0.38
     world.environment = env
     add_child(world)
 
@@ -32,6 +32,7 @@ func _ready() -> void:
     var key_light := DirectionalLight3D.new()
     key_light.name = "GameKeyLight"
     key_light.rotation_degrees = Vector3(-48, -28, 0)
-    key_light.light_energy = 1.35
+    key_light.light_energy = 0.62
     key_light.shadow_enabled = true
+    key_light.shadow_bias = 0.08
     add_child(key_light)
