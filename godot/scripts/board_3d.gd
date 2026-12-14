@@ -86,7 +86,7 @@ func _make_board() -> void:
     camera.size = 16.0
     camera.position = Vector3(0, 30, 6)
     add_child(camera)
-    camera.look_at(Vector3.ZERO, Vector3.UP)
+    camera.look_at_from_position(camera.position, Vector3.ZERO, Vector3.UP)
     camera.current = true
 
     var light := DirectionalLight3D.new()
