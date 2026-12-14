@@ -167,7 +167,7 @@ func _draw_pawns() -> void:
             if step == -1:
                 center = home_slots[pawn]
             elif step < 52:
-                var route_index: int = (int(STARTS[player]) - step + 52) % 52
+                var route_index: int = (int(STARTS[player]) + step + 52) % 52
                 center = _grid_center(TRACK[route_index])
             elif step < 58:
                 center = _grid_center(HOME_LANES[player][step - 52])
@@ -309,7 +309,7 @@ func _pawn_touched(point: Vector2) -> int:
         if step == -1:
             center = _home_slot_positions(current_player)[pawn]
         elif step < 52:
-            center = _grid_center(TRACK[(STARTS[current_player] - step + 52) % 52])
+            center = _grid_center(TRACK[(STARTS[current_player] + step + 52) % 52])
         elif step < 58:
             center = _grid_center(HOME_LANES[current_player][step - 52])
         else:
