@@ -25,7 +25,7 @@ jobs:
           packages: ''
       - name: Install Android packages for Godot 4.3
         run: |
-          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+          sdkmanager --install "platform-tools" "cmdline-tools;latest" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
       - name: Configure Godot Android export
         run: |
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
@@ -39,6 +39,11 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
+      - name: Set Android debug keystore in export preset
+        run: |
+          sed -i 's|keystore/debug=""|keystore/debug="/home/runner/.android/debug.keystore"|' godot/export_presets.cfg
+          sed -i 's|keystore/debug_user=""|keystore/debug_user="androiddebugkey"|' godot/export_presets.cfg
+          sed -i 's|keystore/debug_password=""|keystore/debug_password="android"|' godot/export_presets.cfg
       - name: Set up Godot 4.3 and Android export templates
         uses: chickensoft-games/setup-godot@v1
         with:
