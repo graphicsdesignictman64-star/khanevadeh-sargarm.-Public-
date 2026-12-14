@@ -19,6 +19,8 @@ const TRACK := [
     Vector2i(7, 0), Vector2i(6, 0)
 ]
 const STARTS := [10, 49, 36, 23]
+const TRACK_STEPS := 49
+const FINISH_STEP := 55
 const HOME_LANES := [
     [Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7)],
     [Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4), Vector2i(7, 5), Vector2i(7, 6)],
@@ -80,6 +82,22 @@ func _play_sfx(frequency: float, duration: float = 0.11) -> void:
     wav.data = pcm
     sfx_player.stream = wav
     sfx_player.play()
+
+
+func _route_indices(player: int) -> Array:
+    var route: Array = []
+    var index: int = STARTS[player]
+    while route.size() < 52:
+        if index == STARTS[player] or not (index in STARTS):
+            route.append(index)
+        index = (index - 1 + 52) % 52
+        if index == STARTS[player]:
+            break
+    return route
+
+func _route_index_for_step(player: int, step: int) -> int:
+    var route := _route_indices(player)
+    return int(route[step % route.size()])
 
 func _new_game() -> void:
     pawn_steps.clear()
@@ -225,11 +243,10 @@ func _draw_pawns() -> void:
             var center: Vector2
             if step == -1:
                 center = home_slots[pawn]
-            elif step < 52:
-                var route_index: int = (int(STARTS[player]) + step) % 52
-                center = _grid_center(TRACK[route_index])
-            elif step < 58:
-                center = _grid_center(HOME_LANES[player][step - 52])
+            elif step < TRACK_STEPS:
+                center = _grid_center(TRACK[_route_index_for_step(player, step)])
+            elif step < FINISH_STEP:
+                center = _grid_center(HOME_LANES[player][step - TRACK_STEPS])
             else:
                 center = board_rect.position + Vector2(7.5, 7.5) * cell_size
             var radius := cell_size * 0.34
@@ -290,11 +307,11 @@ func _grid_center(coord: Vector2i) -> Vector2:
 
 func _is_movable(player: int, pawn: int) -> bool:
     var step: int = pawn_steps[player][pawn]
-    if step == 58:
+    if step == FINISH_STEP:
         return false
     if step == -1:
         return dice_value == 6
-    return step + dice_value <= 58
+    return step + dice_value <= FINISH_STEP
 
 func _text(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, valign: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER) -> void:
     var font := ThemeDB.fallback_font
@@ -380,10 +397,10 @@ func _pawn_touched(point: Vector2) -> int:
             var step: int = pawn_steps[current_player][pawn]
             if step == -1:
                 center = _home_slot_positions(current_player)[pawn]
-            elif step < 52:
-                center = _grid_center(TRACK[(STARTS[current_player] + step) % 52])
-            elif step < 58:
-                center = _grid_center(HOME_LANES[current_player][step - 52])
+            elif step < TRACK_STEPS:
+                center = _grid_center(TRACK[_route_index_for_step(current_player, step)])
+            elif step < FINISH_STEP:
+                center = _grid_center(HOME_LANES[current_player][step - TRACK_STEPS])
             else:
                 continue
         var distance := center.distance_to(point)
@@ -440,7 +457,7 @@ func _move_pawn(player: int, pawn: int) -> void:
     _capture_if_needed(player, pawn)
     var won := true
     for step in pawn_steps[player]:
-        if step < 58:
+        if step < FINISH_STEP:
             won = false
     dice_value = 0
     moving = false
@@ -452,11 +469,9 @@ func _move_pawn(player: int, pawn: int) -> void:
 
 func _capture_if_needed(player: int, pawn: int) -> void:
     var step: int = pawn_steps[player][pawn]
-    if step < 0 or step >= 52:
+    if step < 0 or step >= TRACK_STEPS:
         return
-    # The landing square is calculated with the same direction used to draw
-    # and move every pawn. Start squares are protected safe squares.
-    var landing: int = (int(STARTS[player]) + step) % 52
+    var landing: int = _route_index_for_step(player, step)
     if landing in SAFE_CELLS:
         return
     var captured := 0
@@ -465,8 +480,8 @@ func _capture_if_needed(player: int, pawn: int) -> void:
             continue
         for other_pawn in range(4):
             var other_step: int = pawn_steps[other][other_pawn]
-            if other_step >= 0 and other_step < 52:
-                var other_landing: int = (int(STARTS[other]) + other_step) % 52
+            if other_step >= 0 and other_step < TRACK_STEPS:
+                var other_landing: int = _route_index_for_step(other, other_step)
                 if other_landing == landing:
                     pawn_steps[other][other_pawn] = -1
                     captured += 1
