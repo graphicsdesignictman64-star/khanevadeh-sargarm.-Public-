@@ -1,0 +1,171 @@
+extends Node3D
+
+const COLORS := [
+    Color("#f20d16"), Color("#1018ef"),
+    Color("#079b12"), Color("#fff000")
+]
+const TRACK := [
+    Vector2i(6,1),Vector2i(6,2),Vector2i(6,3),Vector2i(6,4),Vector2i(6,5),
+    Vector2i(5,6),Vector2i(4,6),Vector2i(3,6),Vector2i(2,6),Vector2i(1,6),Vector2i(0,6),
+    Vector2i(0,7),Vector2i(0,8),Vector2i(1,8),Vector2i(2,8),Vector2i(3,8),Vector2i(4,8),Vector2i(5,8),
+    Vector2i(6,9),Vector2i(6,10),Vector2i(6,11),Vector2i(6,12),Vector2i(6,13),Vector2i(6,14),
+    Vector2i(7,14),Vector2i(8,14),Vector2i(8,13),Vector2i(8,12),Vector2i(8,11),Vector2i(8,10),Vector2i(8,9),
+    Vector2i(9,8),Vector2i(10,8),Vector2i(11,8),Vector2i(12,8),Vector2i(13,8),Vector2i(14,8),
+    Vector2i(14,7),Vector2i(14,6),Vector2i(13,6),Vector2i(12,6),Vector2i(11,6),Vector2i(10,6),Vector2i(9,6),
+    Vector2i(8,5),Vector2i(8,4),Vector2i(8,3),Vector2i(8,2),Vector2i(8,1),Vector2i(8,0),
+    Vector2i(7,0),Vector2i(6,0)
+]
+const STARTS := [10,49,36,23]
+const LANES := [
+    [Vector2i(1,7),Vector2i(2,7),Vector2i(3,7),Vector2i(4,7),Vector2i(5,7),Vector2i(6,7)],
+    [Vector2i(7,1),Vector2i(7,2),Vector2i(7,3),Vector2i(7,4),Vector2i(7,5),Vector2i(7,6)],
+    [Vector2i(13,7),Vector2i(12,7),Vector2i(11,7),Vector2i(10,7),Vector2i(9,7),Vector2i(8,7)],
+    [Vector2i(7,13),Vector2i(7,12),Vector2i(7,11),Vector2i(7,10),Vector2i(7,9),Vector2i(7,8)]
+]
+const HOME_SLOTS := [
+    [Vector2(1.7,1.7),Vector2(3.1,1.7),Vector2(1.7,3.1),Vector2(3.1,3.1)],
+    [Vector2(11.9,1.7),Vector2(13.3,1.7),Vector2(11.9,3.1),Vector2(13.3,3.1)],
+    [Vector2(11.9,11.9),Vector2(13.3,11.9),Vector2(11.9,13.3),Vector2(13.3,13.3)],
+    [Vector2(1.7,11.9),Vector2(3.1,11.9),Vector2(1.7,13.3),Vector2(3.1,13.3)]
+]
+
+var pawn_nodes: Array = []
+
+func _ready() -> void:
+    _make_board()
+    _make_pawns()
+
+func _material(color: Color, metallic: float = 0.0, roughness: float = 0.38) -> StandardMaterial3D:
+    var m := StandardMaterial3D.new()
+    m.albedo_color = color
+    m.metallic = metallic
+    m.roughness = roughness
+    return m
+
+func _box(parent: Node3D, size: Vector3, pos: Vector3, color: Color, bevel: float = 0.0) -> MeshInstance3D:
+    var mesh := BoxMesh.new()
+    mesh.size = size
+    var node := MeshInstance3D.new()
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _material(color)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    parent.add_child(node)
+    return node
+
+func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color: Color, radial: int = 32) -> MeshInstance3D:
+    var mesh := CylinderMesh.new()
+    mesh.top_radius = radius
+    mesh.bottom_radius = radius
+    mesh.height = height
+    mesh.radial_segments = radial
+    var node := MeshInstance3D.new()
+    node.mesh = mesh
+    node.position = pos
+    node.material_override = _material(color, 0.12, 0.28)
+    node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    parent.add_child(node)
+    return node
+
+func _make_board() -> void:
+    var world := WorldEnvironment.new()
+    var env := Environment.new()
+    env.background_mode = Environment.BG_COLOR
+    env.background_color = Color("#101b30")
+    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+    env.ambient_light_color = Color("#b9cce5")
+    env.ambient_light_energy = 0.65
+    world.environment = env
+    add_child(world)
+
+    var camera := Camera3D.new()
+    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
+    camera.size = 16.6
+    camera.position = Vector3(0, 22, 0)
+    camera.look_at(Vector3(0, 0, 0), Vector3(0, 0, -1))
+    add_child(camera)
+    camera.current = true
+
+    var light := DirectionalLight3D.new()
+    light.rotation_degrees = Vector3(-48, -28, 0)
+    light.light_energy = 1.35
+    light.shadow_enabled = true
+    add_child(light)
+
+    _box(self, Vector3(15.5,0.42,15.5), Vector3(0,-0.30,0), Color("#8e6847"))
+    _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#ead4ad"))
+
+    # Raised colored home quarters with inset ivory pads.
+    var yards := [Vector3(-5,0,-5),Vector3(5,0,-5),Vector3(5,0,5),Vector3(-5,0,5)]
+    for p in range(4):
+        _box(self, Vector3(4.95,0.18,4.95), yards[p] + Vector3(0,0.02,0), COLORS[p].darkened(0.10))
+        _box(self, Vector3(3.45,0.10,3.45), yards[p] + Vector3(0,0.17,0), Color("#fff0d8"))
+        for slot in HOME_SLOTS[p]:
+            var v := _grid(slot)
+            _cylinder(self, 0.49, 0.16, Vector3(v.x,0.30,v.z), COLORS[p].lightened(0.10))
+
+    # Individual raised path tiles and colored home lanes.
+    for i in range(TRACK.size()):
+        var c := TRACK[i]
+        var col := Color("#fffaf0")
+        for p in range(4):
+            if i == STARTS[p]:
+                col = COLORS[p]
+        var v := _grid(Vector2(c))
+        _cylinder(self, 0.43, 0.18, Vector3(v.x,0.18,v.z), col)
+        _cylinder(self, 0.31, 0.025, Vector3(v.x,0.285,v.z), col.lightened(0.18))
+    for p in range(4):
+        for c in LANES[p]:
+            var v := _grid(Vector2(c))
+            _box(self, Vector3(0.88,0.16,0.88), Vector3(v.x,0.16,v.z), COLORS[p].lightened(0.10))
+    # Four-piece colored center medallion.
+    _box(self, Vector3(2.75,0.20,2.75), Vector3(0,0.16,0), Color("#fff0d8"))
+    _box(self, Vector3(1.32,0.08,1.32), Vector3(-0.68,0.31,-0.68), COLORS[0])
+    _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,-0.68), COLORS[1])
+    _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,0.68), COLORS[2])
+    _box(self, Vector3(1.32,0.08,1.32), Vector3(-0.68,0.31,0.68), COLORS[3])
+
+func _make_pawns() -> void:
+    for p in range(4):
+        var row: Array = []
+        for n in range(4):
+            var pawn := Node3D.new()
+            add_child(pawn)
+            _cylinder(pawn,0.31,0.13,Vector3(0,0.10,0),COLORS[p].darkened(0.36))
+            _cylinder(pawn,0.24,0.48,Vector3(0,0.38,0),COLORS[p])
+            var crown := MeshInstance3D.new()
+            var sphere := SphereMesh.new()
+            sphere.radius = 0.25
+            sphere.height = 0.5
+            crown.mesh = sphere
+            crown.position = Vector3(0,0.68,0)
+            crown.material_override = _material(COLORS[p].lightened(0.22),0.18,0.22)
+            crown.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+            pawn.add_child(crown)
+            row.append(pawn)
+        pawn_nodes.append(row)
+
+func _grid(c: Vector2) -> Vector3:
+    return Vector3(c.x - 7.0, 0.0, c.y - 7.0)
+
+func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
+    for p in range(4):
+        for n in range(4):
+            var step: int = steps[p][n]
+            var grid_pos: Vector2
+            if step == -1:
+                grid_pos = HOME_SLOTS[p][n]
+            elif step < 52:
+                grid_pos = Vector2(TRACK[(STARTS[p] - step + 52) % 52])
+            elif step < 58:
+                grid_pos = Vector2(LANES[p][step - 52])
+            else:
+                grid_pos = Vector2(7.5,7.5)
+            var world_pos := _grid(grid_pos)
+            var pawn: Node3D = pawn_nodes[p][n]
+            pawn.position = Vector3(world_pos.x,0.34,world_pos.z)
+            pawn.visible = true
+            var scale_value := 1.0
+            if p == active_player and dice > 0:
+                scale_value = 1.10
+            pawn.scale = Vector3.ONE * scale_value

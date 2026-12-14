@@ -37,9 +37,18 @@ var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
 var sfx_player: AudioStreamPlayer
+var board_viewport: SubViewport
+var board_3d: Node3D
 
 func _ready() -> void:
     randomize()
+    board_viewport = SubViewport.new()
+    board_viewport.size = Vector2i(720, 720)
+    board_viewport.transparent_bg = false
+    board_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    add_child(board_viewport)
+    board_3d = preload("res://scenes/board_3d.tscn").instantiate()
+    board_viewport.add_child(board_3d)
     sfx_player = AudioStreamPlayer.new()
     var generator := AudioStreamGenerator.new()
     generator.mix_rate = 22050.0
@@ -118,36 +127,8 @@ func _draw_ludo(size: Vector2) -> void:
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
-    _panel(board_rect.grow(5), Color("#263d5b"), 24)
-    _panel(board_rect, Color("#dfbd8d"), 2)
-
-    _draw_home_yard(0, Rect2(1, 1, 5, 5))
-    _draw_home_yard(1, Rect2(9, 1, 5, 5))
-    _draw_home_yard(2, Rect2(9, 9, 5, 5))
-    _draw_home_yard(3, Rect2(1, 9, 5, 5))
-
-    # Classic linked circles with dark connecting paths.
-    for i in range(TRACK.size()):
-        var a := _grid_center(TRACK[i])
-        var b := _grid_center(TRACK[(i + 1) % TRACK.size()])
-        draw_line(a, b, Color("#17130e"), cell_size * 0.075, true)
-    for lane in HOME_LANES:
-        for i in range(lane.size() - 1):
-            draw_line(_grid_center(lane[i]), _grid_center(lane[i + 1]), Color("#17130e"), cell_size * 0.075, true)
-        draw_line(_grid_center(lane[lane.size() - 1]), board_rect.position + Vector2(7.5, 7.5) * cell_size, Color("#17130e"), cell_size * 0.075, true)
-
-    for coord in TRACK:
-        _cell(coord, Color("#fffdf7"))
-    for player in range(4):
-        for coord in HOME_LANES[player]:
-            _cell(coord, Color(COLORS[player]).lightened(0.10))
-    for player in range(4):
-        var start_coord: Vector2i = TRACK[STARTS[player]]
-        _cell(start_coord, COLORS[player])
-        _text("★", _cell_rect(start_coord), 13, CREAM, HORIZONTAL_ALIGNMENT_CENTER, VERTICAL_ALIGNMENT_CENTER)
-
-    _draw_center()
-    _draw_pawns()
+    draw_texture_rect(board_viewport.get_texture(), board_rect, false)
+    board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
     var die_y := board_rect.end.y + 24
     die_rect = Rect2(size.x * 0.5 - 48, die_y, 96, 96)
     _panel(die_rect.grow(4), Color("#365578"), 25)
