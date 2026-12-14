@@ -197,7 +197,7 @@ func _draw_ludo(size: Vector2) -> void:
     var control_labels := ["۲ نفر", "۳ نفر", "۴ نفر", "سد: " + ("روشن" if blockades_enabled else "خاموش"), "پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش")]
     for i in range(5):
         var control_rect := Rect2(16.0 + i * control_w, control_y, control_w - 3.0, 30.0)
-        _panel(control_rect, (Color("#31506b") if i < 3 else Color("#385044")) if i >= 3 or i + 2 == player_count else Color("#527b9c"), 9)
+        _panel(control_rect, (Color("#527b9c") if i < 3 and i + 2 == player_count else (Color("#31506b") if i < 3 else Color("#385044"))), 9)
         _text(control_labels[i], control_rect.grow(-2), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
     var board_size := minf(size.x - 32.0, size.y * 0.535)
