@@ -213,3 +213,9 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
             if p == active_player and dice > 0:
                 scale_value = 1.10
             pawn.scale = Vector3.ONE * scale_value
+
+func get_pawn_screen_position(player: int, pawn_index: int) -> Vector2:
+    if game_camera == null or pawn_nodes.is_empty():
+        return Vector2.ZERO
+    var pawn: Node3D = pawn_nodes[player][pawn_index]
+    return game_camera.unproject_position(pawn.global_position + Vector3(0, 0.68, 0))
