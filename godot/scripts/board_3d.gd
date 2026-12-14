@@ -106,7 +106,7 @@ func _make_board() -> void:
 
     # Individual raised path tiles and colored home lanes.
     for i in range(TRACK.size()):
-        var c := TRACK[i]
+        var c: Vector2i = TRACK[i]
         var col := Color("#fffaf0")
         for p in range(4):
             if i == STARTS[p]:
