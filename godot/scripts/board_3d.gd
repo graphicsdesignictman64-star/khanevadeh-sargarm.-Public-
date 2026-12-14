@@ -30,10 +30,13 @@ const HOME_SLOTS := [
 ]
 
 var pawn_nodes: Array = []
+var dice_visual: Node3D
+var dice_pips: Array = []
 
 func _ready() -> void:
     _make_board()
     _make_pawns()
+    _make_dice()
 
 func _material(color: Color, metallic: float = 0.0, roughness: float = 0.38) -> StandardMaterial3D:
     var m := StandardMaterial3D.new()
@@ -80,10 +83,10 @@ func _make_board() -> void:
 
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 16.6
-    camera.position = Vector3(0, 22, 0)
-    camera.look_at(Vector3(0, 0, 0), Vector3(0, 0, -1))
+    camera.size = 18.5
+    camera.position = Vector3(0, 24, 9)
     add_child(camera)
+    camera.look_at(Vector3.ZERO, Vector3.UP)
     camera.current = true
 
     var light := DirectionalLight3D.new()
@@ -124,6 +127,64 @@ func _make_board() -> void:
     _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,-0.68), COLORS[1])
     _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,0.68), COLORS[2])
     _box(self, Vector3(1.32,0.08,1.32), Vector3(-0.68,0.31,0.68), COLORS[3])
+
+
+func _make_dice() -> void:
+    dice_visual = Node3D.new()
+    dice_visual.name = "ThreeDimensionalDice"
+    dice_visual.position = Vector3(0, 0.95, 0)
+    add_child(dice_visual)
+
+    var cube := MeshInstance3D.new()
+    var cube_mesh := BoxMesh.new()
+    cube_mesh.size = Vector3(0.92, 0.92, 0.92)
+    cube.mesh = cube_mesh
+    cube.material_override = _material(Color("#fff8e9"), 0.08, 0.2)
+    cube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+    dice_visual.add_child(cube)
+
+    var spots := [
+        Vector2(0, 0),
+        Vector2(-0.22, -0.22), Vector2(0.22, 0.22),
+        Vector2(-0.22, -0.22), Vector2(0, 0), Vector2(0.22, 0.22),
+        Vector2(-0.22, -0.22), Vector2(0.22, -0.22), Vector2(-0.22, 0.22), Vector2(0.22, 0.22),
+        Vector2(-0.22, -0.22), Vector2(0.22, -0.22), Vector2(0, 0), Vector2(-0.22, 0.22), Vector2(0.22, 0.22),
+        Vector2(-0.22, -0.25), Vector2(-0.22, 0), Vector2(-0.22, 0.25), Vector2(0.22, -0.25), Vector2(0.22, 0), Vector2(0.22, 0.25)
+    ]
+    var starts := [0, 1, 3, 6, 10, 15]
+    var counts := [1, 2, 3, 4, 5, 6]
+    for i in range(21):
+        var pip := MeshInstance3D.new()
+        var sphere := SphereMesh.new()
+        sphere.radius = 0.075
+        sphere.height = 0.12
+        pip.mesh = sphere
+        pip.position = Vector3(spots[i].x, 0.475, spots[i].y)
+        pip.material_override = _material(Color("#243b59"), 0.0, 0.3)
+        dice_visual.add_child(pip)
+        dice_pips.append(pip)
+    set_dice_value(1)
+
+func set_dice_value(value: int) -> void:
+    if dice_visual == null:
+        return
+    var counts := [1, 2, 3, 4, 5, 6]
+    var starts := [0, 1, 3, 6, 10, 15]
+    var safe_value := clampi(value, 1, 6)
+    var visible_count: int = counts[safe_value - 1]
+    var start_index: int = starts[safe_value - 1]
+    for i in range(dice_pips.size()):
+        dice_pips[i].visible = i >= start_index and i < start_index + visible_count
+    dice_visual.rotation = Vector3.ZERO
+
+func animate_dice_roll() -> void:
+    if dice_visual == null:
+        return
+    var tween := create_tween()
+    tween.set_trans(Tween.TRANS_CUBIC)
+    tween.set_ease(Tween.EASE_OUT)
+    tween.tween_property(dice_visual, "rotation", Vector3(TAU * 2.0 + 0.4, TAU * 3.0, TAU * 2.0 + 0.7), 0.58)
+    tween.tween_callback(func(): dice_visual.rotation = Vector3.ZERO)
 
 func _make_pawns() -> void:
     for p in range(4):
