@@ -40,7 +40,10 @@ func _txt(text: String, pos: Vector2, font_size: int, color: Color, width: float
     draw_string(_font(), pos, text, align, width, font_size, color)
 
 func _rounded(rect: Rect2, color: Color, radius: float = 24.0) -> void:
-    draw_rect(rect, color, true, radius)
+    var style := StyleBoxFlat.new()
+    style.bg_color = color
+    style.set_corner_radius_all(int(radius))
+    draw_style_box(style, rect)
 
 func _draw_home(size: Vector2) -> void:
     _txt("خانواده سرگرم", Vector2(36, 82), 42, CREAM, size.x - 72, HORIZONTAL_ALIGNMENT_CENTER)
@@ -83,6 +86,7 @@ func _draw_die(center: Vector2, scale: float) -> void:
         draw_circle(center + spots[i] * side, 6.0 * scale, Color("#263b59"))
 
 func _draw_ludo(size: Vector2) -> void:
+    _txt("‹ بازگشت", Vector2(22, 42), 18, GOLD, 110)
     _txt("منچ", Vector2(24, 66), 34, CREAM, size.x - 48, HORIZONTAL_ALIGNMENT_CENTER)
     _txt("نوبت بازیکن " + str(current_player + 1), Vector2(24, 108), 18, [RED, BLUE, GREEN, GOLD][current_player], size.x - 48, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -183,13 +187,19 @@ func _input(event: InputEvent) -> void:
         if die_rect.has_point(point):
             dice_value = randi_range(1, 6)
             notice = "عدد " + str(dice_value) + " آمد؛ مهره‌ات را لمس کن"
-        elif point.y > 155 and point.y < board_bottom:
-            pawn_steps[current_player] += maxi(1, dice_value)
-            if pawn_steps[current_player] >= 6:
-                pawn_steps[current_player] = 0
+        elif dice_value > 0 and point.y > 155 and point.y < board_bottom:
+            var cell := board_size / 15.0
+            var home_centers := [
+                Vector2((size.x - board_size) * 0.5 + cell * 3.5, 155 + cell * 3.5),
+                Vector2((size.x - board_size) * 0.5 + cell * 11.5, 155 + cell * 3.5),
+                Vector2((size.x - board_size) * 0.5 + cell * 3.5, 155 + cell * 11.5),
+                Vector2((size.x - board_size) * 0.5 + cell * 11.5, 155 + cell * 11.5)
+            ]
+            if point.distance_to(home_centers[current_player]) < cell * 2.8:
+                pawn_steps[current_player] += dice_value
+                notice = "مهره حرکت کرد؛ نوبت بعدی"
+                dice_value = 0
                 current_player = (current_player + 1) % 4
-                notice = "نوبت بازیکن بعدی"
             else:
-                notice = "مهره حرکت کرد"
-            dice_value = 0
+                notice = "مهره رنگ بازیکن فعال را لمس کن"
         queue_redraw()
