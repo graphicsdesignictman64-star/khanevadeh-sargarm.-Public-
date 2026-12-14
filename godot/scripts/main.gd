@@ -36,11 +36,36 @@ var moving := false
 var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
+var sfx_player: AudioStreamPlayer
 
 func _ready() -> void:
     randomize()
+    sfx_player = AudioStreamPlayer.new()
+    var generator := AudioStreamGenerator.new()
+    generator.mix_rate = 22050.0
+    generator.buffer_length = 0.25
+    sfx_player.stream = generator
+    sfx_player.volume_db = -7.0
+    add_child(sfx_player)
+    sfx_player.play()
     _new_game()
     queue_redraw()
+
+func _play_sfx(frequency: float, duration: float = 0.11) -> void:
+    if sfx_player == null:
+        return
+    var playback := sfx_player.get_stream_playback() as AudioStreamGeneratorPlayback
+    if playback == null:
+        return
+    var sample_rate := 22050.0
+    var frame_count := int(sample_rate * duration)
+    var samples := PackedVector2Array()
+    samples.resize(frame_count)
+    for i in range(frame_count):
+        var envelope := 1.0 - float(i) / float(frame_count)
+        var sample := sin(TAU * frequency * float(i) / sample_rate) * 0.17 * envelope
+        samples[i] = Vector2(sample, sample)
+    playback.push_buffer(samples)
 
 func _new_game() -> void:
     pawn_steps.clear()
@@ -61,8 +86,8 @@ func _draw() -> void:
         _draw_ludo(size)
 
 func _draw_home(size: Vector2) -> void:
-    _text("خانواده سرگرم", Rect2(24, 55, size.x - 48, 62), 42, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("بازی‌های دورهمی، با یک لمس", Rect2(24, 116, size.x - 48, 34), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("بازی‌های دورهمی، با یک لمس", Rect2(24, 120, size.x - 48, 38), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 170, size.x - 48, 205), Color("#263f60"), 28)
     draw_circle(Vector2(size.x * 0.5, 255), 66, Color("#345b80"))
     _draw_die(Vector2(size.x * 0.5, 255), 1.0, 5)
@@ -78,8 +103,8 @@ func _draw_home(size: Vector2) -> void:
         _panel(rect, PANEL, 22)
         draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
         _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, w - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
-        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 35), 25, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _text("برای بازی لمس کن", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 22), 13, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _text("برای بازی لمس کن", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
     _text("نسخه آزمایشی بازی محلی", Rect2(34, size.y - 76, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -88,7 +113,7 @@ func _draw_ludo(size: Vector2) -> void:
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
-    _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 30), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
@@ -129,8 +154,8 @@ func _draw_ludo(size: Vector2) -> void:
     _panel(die_rect, Color("#243b5b"), 22)
     _draw_die(die_rect.get_center(), 0.82, dice_value)
     var dice_hint := "برای انداختن تاس لمس کن" if dice_value == 0 else "مهره نورانی را انتخاب کن"
-    _text(dice_hint, Rect2(12, die_y + 102, size.x - 24, 28), 17, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text(notice, Rect2(14, size.y - 46, size.x - 28, 30), 15, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text(dice_hint, Rect2(12, die_y + 102, size.x - 24, 32), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text(notice, Rect2(14, size.y - 50, size.x - 28, 36), 18, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_home_yard(player: int, grid: Rect2) -> void:
     var slots := _home_slot_positions(player)
@@ -240,7 +265,9 @@ func _is_movable(player: int, pawn: int) -> bool:
 func _text(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, valign: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER) -> void:
     var font := ThemeDB.fallback_font
     var y := rect.position.y + (rect.size.y - size) * 0.5 + size
-    draw_string(font, Vector2(rect.position.x, y), value, align, rect.size.x, size, color)
+    var baseline := Vector2(rect.position.x, y)
+    draw_string_outline(font, baseline, value, align, rect.size.x, size, 2, Color("#07111f"))
+    draw_string(font, baseline, value, align, rect.size.x, size, color)
 
 func _panel(rect: Rect2, color: Color, radius: float) -> void:
     var style := StyleBoxFlat.new()
@@ -327,6 +354,7 @@ func _roll_dice() -> void:
         queue_redraw()
         await get_tree().create_timer(0.055).timeout
     dice_value = randi_range(1, 6)
+    _play_sfx(470.0 + float(dice_value) * 65.0, 0.16)
     rolling = false
     notice = "عدد " + str(dice_value) + " آمد؛ مهره روشن را لمس کن"
     var can_move := false
@@ -352,6 +380,7 @@ func _move_pawn(player: int, pawn: int) -> void:
     else:
         for i in range(dice_value):
             pawn_steps[player][pawn] += 1
+            _play_sfx(300.0 + float((pawn_steps[player][pawn] % 4) * 35), 0.045)
             queue_redraw()
             await get_tree().create_timer(0.12).timeout
     if old_step == -1:
@@ -391,6 +420,7 @@ func _capture_if_needed(player: int, pawn: int) -> void:
                     pawn_steps[other][other_pawn] = -1
                     captured += 1
     if captured > 0:
+        _play_sfx(165.0, 0.22)
         notice = "مهره حریف به خانه خودش برگشت!"
 
 func _finish_turn(moved: bool, rolled_value: int) -> void:
