@@ -1,0 +1,45 @@
+name: Build Godot Android APK
+on:
+  push:
+    branches: [main]
+    paths:
+      - "godot/**"
+      - ".github/workflows/godot-android-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+      - name: Install Android packages for Godot 4.3
+        run: |
+          sdkmanager --install "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Set up Godot 4.3 and Android export templates
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+      - name: Import project
+        run: godot --headless --editor --path godot --quit
+      - name: Export Godot Android APK
+        run: |
+          mkdir -p godot/build
+          godot --headless --path godot --export-debug "Android" godot/build/family-fun-godot-debug.apk
+      - name: Upload Godot APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-fun-godot-debug-apk
+          path: godot/build/family-fun-godot-debug.apk
+          if-no-files-found: error
+          retention-days: 30
