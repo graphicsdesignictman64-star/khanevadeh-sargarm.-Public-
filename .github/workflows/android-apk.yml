@@ -39,16 +39,12 @@ jobs:
           BUILD_FILE="extracted/khanevadeh-sargarm/app/build.gradle.kts"
           cat >> "$BUILD_FILE" <<'GRADLE'
 
-          // Force Java and Kotlin bytecode to use the same JVM target.
-          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
-              sourceCompatibility = "17"
-              targetCompatibility = "17"
-          }
+          // Match the Android Java compile target (1.8) exactly.
           tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-              kotlinOptions.jvmTarget = "17"
+              kotlinOptions.jvmTarget = "1.8"
           }
           GRADLE
-          echo "Applied Java/Kotlin JVM 17 configuration."
+          echo "Configured Kotlin JVM target to 1.8 to match Android Java."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
