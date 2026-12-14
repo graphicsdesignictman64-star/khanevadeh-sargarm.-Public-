@@ -86,11 +86,14 @@ func _draw_home(size: Vector2) -> void:
 func _draw_ludo(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 115, 38), 18, GOLD)
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("نوبت " + PLAYER_NAMES[current_player], Rect2(20, 72, size.x - 40, 30), 19, COLORS[current_player], HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
+    draw_circle(Vector2(48, 89), 9, COLORS[current_player])
+    _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 30), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
+    _panel(board_rect.grow(5), Color("#263d5b"), 24)
     _panel(board_rect, Color("#f4ead8"), 20)
 
     _draw_home_yard(0, Rect2(1, 1, 5, 5))
@@ -112,9 +115,11 @@ func _draw_ludo(size: Vector2) -> void:
     _draw_pawns()
     var die_y := board_rect.end.y + 24
     die_rect = Rect2(size.x * 0.5 - 48, die_y, 96, 96)
+    _panel(die_rect.grow(4), Color("#365578"), 25)
     _panel(die_rect, Color("#243b5b"), 22)
     _draw_die(die_rect.get_center(), 0.82, dice_value)
-    _text("برای انداختن تاس لمس کن", Rect2(12, die_y + 102, size.x - 24, 28), 17, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    var dice_hint := "برای انداختن تاس لمس کن" if dice_value == 0 else "مهره نورانی را انتخاب کن"
+    _text(dice_hint, Rect2(12, die_y + 102, size.x - 24, 28), 17, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     _text(notice, Rect2(14, size.y - 46, size.x - 28, 30), 15, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_home_yard(player: int, grid: Rect2) -> void:
@@ -125,8 +130,10 @@ func _draw_home_yard(player: int, grid: Rect2) -> void:
     _panel(inner, Color("#fff8ec"), 12)
     var slots := _home_slot_positions(player)
     for slot in slots:
-        draw_circle(slot, cell_size * 0.30, Color(COLORS[player]).darkened(0.20))
-        draw_circle(slot, cell_size * 0.22, Color("#fff4df"))
+        draw_circle(slot + Vector2(0, 2), cell_size * 0.34, Color("#263247", 0.28))
+        draw_circle(slot, cell_size * 0.31, Color(COLORS[player]).darkened(0.22))
+        draw_circle(slot, cell_size * 0.23, Color("#fff8ec"))
+        draw_circle(slot + Vector2(-cell_size * 0.055, -cell_size * 0.06), cell_size * 0.055, Color(1, 1, 1, 0.75))
 
 func _home_slot_positions(player: int) -> Array:
     var centers := [
@@ -166,10 +173,11 @@ func _draw_pawns() -> void:
             var radius := cell_size * 0.34
             if player == current_player and dice_value > 0 and _is_movable(player, pawn):
                 draw_circle(center, radius * 1.38, Color(GOLD, 0.60))
-            draw_circle(center + Vector2(0, 2), radius, Color("#273247"))
-            draw_circle(center, radius * 0.88, COLORS[player])
-            draw_circle(center + Vector2(-radius * 0.22, -radius * 0.24), radius * 0.22, Color(1, 1, 1, 0.70))
-            draw_arc(center, radius * 0.90, 0, TAU, 28, Color("#fff4df"), 2.0)
+            draw_circle(center + Vector2(0, 3), radius * 1.06, Color("#182438", 0.42))
+            draw_circle(center, radius, Color(COLORS[player]).darkened(0.28))
+            draw_circle(center, radius * 0.86, COLORS[player])
+            draw_circle(center + Vector2(-radius * 0.25, -radius * 0.28), radius * 0.25, Color(1, 1, 1, 0.78))
+            draw_arc(center, radius * 0.91, 0, TAU, 32, Color("#fff8ec"), 2.4)
 
 func _draw_die(center: Vector2, scale: float, value: int) -> void:
     var side := 88.0 * scale
@@ -216,6 +224,12 @@ func _panel(rect: Rect2, color: Color, radius: float) -> void:
     var style := StyleBoxFlat.new()
     style.bg_color = color
     style.set_corner_radius_all(int(radius))
+    style.shadow_color = Color(0, 0, 0, 0.22)
+    style.shadow_size = 7
+    style.shadow_offset = Vector2(0, 4)
+    style.border_width_left = 1
+    style.border_width_top = 1
+    style.border_color = Color(1, 1, 1, 0.08)
     draw_style_box(style, rect)
 
 func _input(event: InputEvent) -> void:
@@ -264,7 +278,7 @@ func _input(event: InputEvent) -> void:
 
 func _pawn_touched(point: Vector2) -> int:
     var best := -1
-    var best_distance := cell_size * 0.62
+    var best_distance := cell_size * 0.88
     for pawn in range(4):
         if not _is_movable(current_player, pawn):
             continue
@@ -301,7 +315,7 @@ func _roll_dice() -> void:
         notice = "حرکتی نداری؛ نوبت بعدی"
         queue_redraw()
         await get_tree().create_timer(0.7).timeout
-        _finish_turn(false)
+        _finish_turn(false, dice_value)
     else:
         queue_redraw()
 
@@ -309,6 +323,7 @@ func _move_pawn(player: int, pawn: int) -> void:
     if not _is_movable(player, pawn):
         return
     moving = true
+    var rolled_value := dice_value
     var old_step: int = pawn_steps[player][pawn]
     if old_step == -1:
         pawn_steps[player][pawn] = 0
@@ -331,7 +346,7 @@ func _move_pawn(player: int, pawn: int) -> void:
         notice = "بازیکن " + PLAYER_NAMES[player] + " برنده شد!"
         queue_redraw()
         return
-    _finish_turn(true)
+    _finish_turn(true, rolled_value)
 
 func _capture_if_needed(player: int, pawn: int) -> void:
     var step: int = pawn_steps[player][pawn]
@@ -349,9 +364,10 @@ func _capture_if_needed(player: int, pawn: int) -> void:
                 pawn_steps[other][other_pawn] = -1
                 notice = "مهره حریف به خانه برگشت!"
 
-func _finish_turn(moved: bool) -> void:
-    if dice_value == 6 and moved:
-        notice = "شش آوردی؛ دوباره تاس بنداز!"
+func _finish_turn(moved: bool, rolled_value: int) -> void:
+    # A six grants another roll, even when it brings a pawn out of its yard.
+    if rolled_value == 6:
+        notice = "شش آوردی؛ نوبت اضافه داری، دوباره تاس بنداز!"
     else:
         current_player = (current_player + 1) % 4
         notice = "نوبت " + PLAYER_NAMES[current_player] + "؛ تاس را لمس کن"
