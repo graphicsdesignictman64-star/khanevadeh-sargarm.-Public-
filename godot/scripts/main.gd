@@ -37,18 +37,9 @@ var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
 var sfx_player: AudioStreamPlayer
-var board_viewport: SubViewport
-var board_3d: Node3D
 
 func _ready() -> void:
     randomize()
-    board_viewport = SubViewport.new()
-    board_viewport.size = Vector2i(720, 720)
-    board_viewport.transparent_bg = false
-    board_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
-    add_child(board_viewport)
-    board_3d = preload("res://scenes/board_3d.tscn").instantiate()
-    board_viewport.add_child(board_3d)
     sfx_player = AudioStreamPlayer.new()
     var generator := AudioStreamGenerator.new()
     generator.mix_rate = 22050.0
