@@ -58,7 +58,6 @@ func _ready() -> void:
     add_child(sfx_player)
     sfx_player.play()
     _new_game()
-    board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
     queue_redraw()
 
 func _play_sfx(frequency: float, duration: float = 0.11) -> void:
@@ -95,52 +94,28 @@ func _draw() -> void:
     else:
         _draw_ludo(size)
 
-func _home_ludo_rect(size: Vector2) -> Rect2:
-    return Rect2(24, 190, size.x - 48, 410)
-
-func _home_game_rect(size: Vector2, index: int) -> Rect2:
-    var gap := 12.0
-    var w := (size.x - 48.0 - gap * 2.0) / 3.0
-    return Rect2(24 + index * (w + gap), 690, w, 174)
-
 func _draw_home(size: Vector2) -> void:
-    _panel(Rect2(24, 34, size.x - 48, 112), Color("#1b2d49"), 28)
-    draw_circle(Vector2(82, 90), 34, Color("#315477"))
-    draw_circle(Vector2(82, 90), 25, Color("#ffc96b"))
-    _text("✦", Rect2(53, 61, 58, 58), 36, Color("#17263d"), HORIZONTAL_ALIGNMENT_CENTER)
-    _text("خانواده سرگرم", Rect2(135, 47, size.x - 170, 52), 39, CREAM)
-    _text("دورهمی‌های کوچک، خاطره‌های بزرگ", Rect2(137, 99, size.x - 180, 30), 18, Color("#b7c8df"))
-
-    var hero := _home_ludo_rect(size)
-    _panel(hero, Color("#203d5d"), 30)
-    draw_circle(Vector2(hero.position.x + 120, hero.position.y + 110), 115, Color("#315b79", 0.30))
-    _text("پیشنهاد ویژه", Rect2(52, 214, 230, 32), 18, GOLD)
-    _text("منچ سه‌بعدی", Rect2(48, 252, 270, 58), 36, CREAM)
-    _text("با مهره‌های سه‌بعدی، تاس و", Rect2(48, 318, 270, 30), 18, Color("#d5e1ef"))
-    _text("چهار رنگ برای بازی دورهمی", Rect2(48, 348, 270, 30), 18, Color("#d5e1ef"))
-    _panel(Rect2(52, 415, 230, 62), Color("#f0b957"), 20)
-    _text("شروع بازی  ←", Rect2(62, 424, 210, 42), 23, Color("#26364c"), HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۴ بازیکن محلی", Rect2(58, 500, 220, 30), 17, Color("#b8d5e8"))
-    board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
-    var preview := Rect2(size.x - 350, hero.position.y + 46, 300, 300)
-    draw_texture_rect(board_viewport.get_texture(), preview, false)
-    _panel(Rect2(52, 548, size.x - 104, 34), Color("#172d47"), 14)
-    _text("صفحه و مهره‌های منچ به‌صورت سه‌بعدی", Rect2(62, 550, size.x - 124, 29), 16, Color("#c4d7e9"), HORIZONTAL_ALIGNMENT_CENTER)
-
-    _text("بازی‌های دیگر", Rect2(32, 630, size.x - 64, 42), 27, CREAM)
-    var labels := ["دوز", "شطرنج", "اسم‌فامیل"]
-    var symbols := ["×  ○", "♞", "✎"]
-    var colors := [Color("#56c6c1"), Color("#d9a8ff"), Color("#ffb76d")]
-    for i in range(3):
-        var rect := _home_game_rect(size, i)
-        _panel(rect, Color("#1b2b46"), 22)
-        draw_circle(Vector2(rect.get_center().x, rect.position.y + 53), 34, Color(colors[i], 0.16))
-        _text(symbols[i], Rect2(rect.position.x + 6, rect.position.y + 24, rect.size.x - 12, 54), 34, colors[i], HORIZONTAL_ALIGNMENT_CENTER)
-        _text(labels[i], Rect2(rect.position.x + 6, rect.position.y + 91, rect.size.x - 12, 38), 24, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _text("به‌زودی", Rect2(rect.position.x + 6, rect.position.y + 132, rect.size.x - 12, 25), 15, Color("#9eb2ca"), HORIZONTAL_ALIGNMENT_CENTER)
-
-    _panel(Rect2(24, 910, size.x - 48, 58), Color("#24495b"), 18)
-    _text("بازی کن • بخند • کنار هم باش", Rect2(38, 921, size.x - 76, 34), 19, Color("#75dfd0"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("بازی‌های دورهمی، با یک لمس", Rect2(24, 120, size.x - 48, 38), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, 170, size.x - 48, 205), Color("#263f60"), 28)
+    draw_circle(Vector2(size.x * 0.5, 255), 66, Color("#345b80"))
+    _draw_die(Vector2(size.x * 0.5, 255), 1.0, 5)
+    _text("بازی کن، بخند، کنار هم باش", Rect2(36, 326, size.x - 72, 32), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("بازی‌ها", Rect2(30, 408, size.x - 60, 42), 27, CREAM)
+    var gap := 14.0
+    var w := (size.x - 48.0 - gap) / 2.0
+    var h := 174.0
+    var labels := ["منچ", "دوز", "شطرنج", "اسم‌فامیل"]
+    var symbols := ["●", "×  ○", "♞", "✎"]
+    for i in range(4):
+        var rect := Rect2(24 + (i % 2) * (w + gap), 455 + (i / 2) * (h + 14), w, h)
+        _panel(rect, PANEL, 22)
+        draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
+        _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, w - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
+        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _text("برای بازی لمس کن", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
+    _text("نسخه آزمایشی بازی محلی", Rect2(34, size.y - 76, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_ludo(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 115, 38), 18, GOLD)
@@ -301,15 +276,17 @@ func _input(event: InputEvent) -> void:
 
     var size := get_viewport_rect().size
     if screen == "home":
-        if _home_ludo_rect(size).has_point(point):
-            screen = "ludo"
-            _new_game()
-            board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
-            queue_redraw()
-            return
-        for i in range(3):
-            if _home_game_rect(size, i).has_point(point):
-                notice = "این بازی در مرحله بعد اضافه می‌شود"
+        var gap := 14.0
+        var w := (size.x - 48.0 - gap) / 2.0
+        var h := 174.0
+        for i in range(4):
+            var rect := Rect2(24 + (i % 2) * (w + gap), 455 + (i / 2) * (h + 14), w, h)
+            if rect.has_point(point):
+                if i == 0:
+                    screen = "ludo"
+                    _new_game()
+                else:
+                    notice = "این بازی در مرحله بعد اضافه می‌شود"
                 queue_redraw()
                 return
     else:
