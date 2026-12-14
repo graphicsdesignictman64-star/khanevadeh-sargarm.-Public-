@@ -83,8 +83,8 @@ func _make_board() -> void:
 
     var camera := Camera3D.new()
     camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 18.5
-    camera.position = Vector3(0, 24, 9)
+    camera.size = 16.0
+    camera.position = Vector3(0, 30, 6)
     add_child(camera)
     camera.look_at(Vector3.ZERO, Vector3.UP)
     camera.current = true
@@ -224,7 +224,13 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
                 grid_pos = Vector2(7.5,7.5)
             var world_pos := _grid(grid_pos)
             var pawn: Node3D = pawn_nodes[p][n]
-            pawn.position = Vector3(world_pos.x,0.34,world_pos.z)
+            var target_position := Vector3(world_pos.x, 0.34, world_pos.z)
+            if not pawn.has_meta("target_position") or pawn.get_meta("target_position") != target_position:
+                pawn.set_meta("target_position", target_position)
+                var move_tween := create_tween()
+                move_tween.set_trans(Tween.TRANS_BACK)
+                move_tween.set_ease(Tween.EASE_OUT)
+                move_tween.tween_property(pawn, "position", target_position, 0.18)
             pawn.visible = true
             var scale_value := 1.0
             if p == active_player and dice > 0:
