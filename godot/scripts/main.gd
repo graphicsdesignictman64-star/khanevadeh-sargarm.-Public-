@@ -30,6 +30,10 @@ const HOME_LANES := [
 
 var screen := "home"
 var current_player := 0
+var player_count := 4
+var blockades_enabled := true
+var capture_bonus_enabled := false
+var entry_roll_available := false
 var dice_value := 0
 var pawn_steps: Array = []
 var notice := "یک بازی را انتخاب کن"
@@ -99,12 +103,54 @@ func _route_index_for_step(player: int, step: int) -> int:
     var route := _route_indices(player)
     return int(route[step % route.size()])
 
+func _active_player_ids() -> Array:
+    if player_count == 2:
+        return [0, 2]
+    if player_count == 3:
+        return [0, 1, 2]
+    return [0, 1, 2, 3]
+
+func _next_player(player: int) -> int:
+    var active := _active_player_ids()
+    var index := active.find(player)
+    return int(active[(index + 1) % active.size()])
+
+func _enemy_blockade_at(player: int, track_index: int) -> bool:
+    if not blockades_enabled:
+        return false
+    for other in _active_player_ids():
+        if other == player:
+            continue
+        var count := 0
+        for other_pawn in range(4):
+            var other_step: int = pawn_steps[other][other_pawn]
+            if other_step >= 0 and other_step < TRACK_STEPS and _route_index_for_step(other, other_step) == track_index:
+                count += 1
+        if count >= 2:
+            return true
+    return false
+
+func _move_path_clear(player: int, pawn: int, distance: int) -> bool:
+    if not blockades_enabled:
+        return true
+    var step: int = pawn_steps[player][pawn]
+    if step < 0 or step >= TRACK_STEPS:
+        return true
+    for offset in range(1, distance + 1):
+        var next_step := step + offset
+        if next_step >= TRACK_STEPS:
+            break
+        if _enemy_blockade_at(player, _route_index_for_step(player, next_step)):
+            return false
+    return true
+
 func _new_game() -> void:
     pawn_steps.clear()
     for player in range(4):
         pawn_steps.append([-1, -1, -1, -1])
     current_player = 0
     dice_value = 0
+    entry_roll_available = false
     notice = "تاس را لمس کن"
 
 func _draw() -> void:
@@ -146,9 +192,16 @@ func _draw_ludo(size: Vector2) -> void:
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
     _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    var control_y := 114.0
+    var control_w := (size.x - 32.0) / 5.0
+    var control_labels := [str(player_count) + " نفر", "۳ نفر", "۴ نفر", "سد: " + ("روشن" if blockades_enabled else "خاموش"), "پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش")]
+    for i in range(5):
+        var control_rect := Rect2(16.0 + i * control_w, control_y, control_w - 3.0, 30.0)
+        _panel(control_rect, Color("#31506b") if i < 3 else Color("#385044"), 9)
+        _text(control_labels[i], control_rect.grow(-2), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
-    var board_size := minf(size.x - 32.0, size.y * 0.56)
-    board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
+    var board_size := minf(size.x - 32.0, size.y * 0.535)
+    board_rect = Rect2((size.x - board_size) * 0.5, 150, board_size, board_size)
     cell_size = board_size / 15.0
     # The Ludo play surface is rendered by the reusable real 3D stage.
     if board_viewport != null and board_3d != null:
@@ -310,8 +363,8 @@ func _is_movable(player: int, pawn: int) -> bool:
     if step == FINISH_STEP:
         return false
     if step == -1:
-        return dice_value == 6
-    return step + dice_value <= FINISH_STEP
+        return entry_roll_available and dice_value > 0
+    return step + dice_value <= FINISH_STEP and _move_path_clear(player, pawn, dice_value)
 
 func _text(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, valign: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER) -> void:
     var font := ThemeDB.fallback_font
@@ -363,6 +416,25 @@ func _input(event: InputEvent) -> void:
         if point.y < 65 and point.x < 130:
             screen = "home"
             queue_redraw()
+            return
+        if point.y >= 114 and point.y <= 146:
+            var control_w := (size.x - 32.0) / 5.0
+            var selected := clampi(int((point.x - 16.0) / control_w), 0, 4)
+            if selected == 0:
+                player_count = 2
+                _new_game()
+            elif selected == 1:
+                player_count = 3
+                _new_game()
+            elif selected == 2:
+                player_count = 4
+                _new_game()
+            elif selected == 3:
+                blockades_enabled = not blockades_enabled
+                queue_redraw()
+            else:
+                capture_bonus_enabled = not capture_bonus_enabled
+                queue_redraw()
             return
         if die_rect.has_point(point):
             if dice_value == 0:
@@ -424,8 +496,10 @@ func _roll_dice() -> void:
     _play_sfx(520.0 + float(dice_value) * 85.0, 0.28)
     rolling = false
     if dice_value == 6:
-        # Six is a bonus-roll trigger only. The following roll supplies the move distance.
-        notice = "شش آمد! دوباره تاس بنداز؛ عدد تاس بعدی حرکت مهره است."
+        # Six grants a bonus roll; the next roll supplies the movement distance.
+        # It also unlocks one pawn from the yard for that following roll.
+        entry_roll_available = true
+        notice = "شش آمد! دوباره تاس بنداز؛ عدد بعدی مهره را حرکت می‌دهد."
         dice_value = 0
         queue_redraw()
         return
@@ -451,16 +525,16 @@ func _move_pawn(player: int, pawn: int) -> void:
     if old_step == -1:
         pawn_steps[player][pawn] = 0
         _play_sfx(390.0, 0.18)
-    else:
-        for i in range(dice_value):
-            pawn_steps[player][pawn] += 1
-            _play_sfx(300.0 + float((pawn_steps[player][pawn] % 4) * 35), 0.045)
-            queue_redraw()
-            await get_tree().create_timer(0.12).timeout
+    for i in range(dice_value):
+        pawn_steps[player][pawn] += 1
+        _play_sfx(300.0 + float((pawn_steps[player][pawn] % 4) * 35), 0.045)
+        queue_redraw()
+        await get_tree().create_timer(0.12).timeout
     if old_step == -1:
         queue_redraw()
         await get_tree().create_timer(0.12).timeout
-    _capture_if_needed(player, pawn)
+    var captured_count := _capture_if_needed(player, pawn)
+    entry_roll_available = false
     var won := true
     for step in pawn_steps[player]:
         if step < FINISH_STEP:
@@ -471,15 +545,15 @@ func _move_pawn(player: int, pawn: int) -> void:
         notice = "بازیکن " + PLAYER_NAMES[player] + " برنده شد!"
         queue_redraw()
         return
-    _finish_turn(true, rolled_value)
+    _finish_turn(true, rolled_value, captured_count > 0)
 
-func _capture_if_needed(player: int, pawn: int) -> void:
+func _capture_if_needed(player: int, pawn: int) -> int:
     var step: int = pawn_steps[player][pawn]
     if step < 0 or step >= TRACK_STEPS:
-        return
+        return 0
     var landing: int = _route_index_for_step(player, step)
     if landing in SAFE_CELLS:
-        return
+        return 0
     var captured := 0
     for other in range(4):
         if other == player:
@@ -494,13 +568,16 @@ func _capture_if_needed(player: int, pawn: int) -> void:
     if captured > 0:
         _play_sfx(165.0, 0.22)
         notice = "مهره حریف به خانه خودش برگشت!"
+    return captured
 
-func _finish_turn(moved: bool, rolled_value: int) -> void:
-    # A six grants another roll, even when it brings a pawn out of its yard.
+func _finish_turn(moved: bool, rolled_value: int, captured: bool = false) -> void:
     if rolled_value == 6:
-        notice = "شش آوردی؛ نوبت اضافه داری، دوباره تاس بنداز!"
+        notice = "شش آوردی؛ دوباره تاس بنداز!"
+    elif capture_bonus_enabled and captured:
+        notice = "مهره حریف را زدی؛ نوبت اضافه داری!"
     else:
-        current_player = (current_player + 1) % 4
+        current_player = _next_player(current_player)
         notice = "نوبت " + PLAYER_NAMES[current_player] + "؛ تاس را لمس کن"
+    entry_roll_available = false
     dice_value = 0
     queue_redraw()
