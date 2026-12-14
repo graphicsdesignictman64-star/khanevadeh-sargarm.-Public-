@@ -18,7 +18,7 @@ const TRACK := [
     Vector2i(8, 5), Vector2i(8, 4), Vector2i(8, 3), Vector2i(8, 2), Vector2i(8, 1), Vector2i(8, 0),
     Vector2i(7, 0), Vector2i(6, 0)
 ]
-const STARTS := [9, 48, 35, 22]
+const STARTS := [10, 49, 36, 23]
 const HOME_LANES := [
     [Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7)],
     [Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4), Vector2i(7, 5), Vector2i(7, 6)],
@@ -167,7 +167,7 @@ func _draw_pawns() -> void:
             if step == -1:
                 center = home_slots[pawn]
             elif step < 52:
-                var route_index: int = (int(STARTS[player]) + step + 52) % 52
+                var route_index: int = (int(STARTS[player]) - step + 52) % 52
                 center = _grid_center(TRACK[route_index])
             elif step < 58:
                 center = _grid_center(HOME_LANES[player][step - 52])
@@ -309,7 +309,7 @@ func _pawn_touched(point: Vector2) -> int:
         if step == -1:
             center = _home_slot_positions(current_player)[pawn]
         elif step < 52:
-            center = _grid_center(TRACK[(STARTS[current_player] + step + 52) % 52])
+            center = _grid_center(TRACK[(STARTS[current_player] - step + 52) % 52])
         elif step < 58:
             center = _grid_center(HOME_LANES[current_player][step - 52])
         else:
@@ -374,7 +374,7 @@ func _capture_if_needed(player: int, pawn: int) -> void:
     var step: int = pawn_steps[player][pawn]
     if step < 0 or step >= 52:
         return
-    var landing: int = (int(STARTS[player]) + step) % 52
+    var landing: int = (int(STARTS[player]) - step + 52) % 52
     if landing in SAFE_CELLS:
         return
     for other in range(4):
