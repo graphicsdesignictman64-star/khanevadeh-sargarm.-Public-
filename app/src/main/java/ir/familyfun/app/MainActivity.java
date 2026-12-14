@@ -4,6 +4,9 @@ import android.app.Activity;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.graphics.Typeface;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -20,22 +23,22 @@ public class MainActivity extends Activity {
     @Override public void onCreate(Bundle b){super.onCreate(b); home();}
     GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
     GradientDrawable gradient(int top,int bottom,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});d.setCornerRadius(radius);d.setStroke(1,Color.argb(45,255,255,255));return d;}
-    TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(10,10,10,10);return t;}
-    Button btn(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setTextSize(16);b.setAllCaps(false);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setElevation(2);b.setBackground(gradient(Color.rgb(75,91,145),Color.rgb(49,64,112),18));b.setOnClickListener(v->r.run());return b;}
-    void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,24);root.setBackgroundColor(bg);ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);TextView heading=text(title,23,Color.WHITE);heading.setPadding(16,20,16,20);heading.setBackground(gradient(Color.rgb(49,64,112),Color.rgb(35,47,88),20));heading.setElevation(3);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,0,0,16);root.addView(heading,hp);}
+    TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));t.setIncludeFontPadding(true);t.setLineSpacing(3,1.08f);t.setTextDirection(View.TEXT_DIRECTION_RTL);t.setPadding(12,12,12,12);return t;}
+    Button btn(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setTextSize(17);b.setAllCaps(false);b.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));b.setIncludeFontPadding(true);b.setMinHeight(60);b.setPadding(16,12,16,12);b.setTextDirection(View.TEXT_DIRECTION_RTL);b.setElevation(3);b.setBackground(gradient(Color.rgb(75,91,145),Color.rgb(49,64,112),18));b.setOnClickListener(v->r.run());return b;}
+    void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,16,16,28);root.setBackgroundColor(bg);ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);TextView heading=text(title,25,Color.WHITE);heading.setMinHeight(76);heading.setPadding(18,18,18,18);heading.setBackground(gradient(Color.rgb(49,64,112),Color.rgb(35,47,88),20));heading.setElevation(3);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,0,0,16);root.addView(heading,hp);}
     void gap(){root.addView(new View(this),new LinearLayout.LayoutParams(1,10));}
     void addButton(String s,Runnable r){Button b=btn(s,r);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,58);p.setMargins(0,7,0,7);root.addView(b,p);}
     void panel(String s){TextView t=text(s,15,cream);t.setMinHeight(52);t.setBackground(gradient(Color.WHITE,Color.rgb(237,240,247),16));t.setElevation(1);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,9);root.addView(t,p);}
     void gameCard(LinearLayout parent,String icon,String name,String detail,int color,Runnable action){
         LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setGravity(Gravity.CENTER);c.setPadding(8,12,8,12);c.setBackground(gradient(Color.WHITE,Color.rgb(237,240,247),20));c.setElevation(3);
-        TextView art=text(icon,34,color);art.setBackground(shape(Color.rgb(246,239,229),40));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(76,76);ap.setMargins(0,2,0,8);c.addView(art,ap);
-        c.addView(text(name,17,Color.rgb(39,49,78)));TextView sub=text(detail,11,Color.rgb(105,112,130));c.addView(sub);
+        View art=new GameArt(this,icon,color);LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(104,92);ap.setMargins(0,2,0,8);c.addView(art,ap);
+        TextView title=text(name,18,Color.rgb(39,49,78));title.setMinHeight(42);c.addView(title);TextView sub=text(detail,13,Color.rgb(105,112,130));c.addView(sub);
         c.setOnClickListener(v->action.run());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(5,5,5,9);parent.addView(c,cp);
     }
     void home(){
         base("خانواده سرگرم");
         TextView hero=text("وقتشه دورهم بازی کنیم!\nچهار بازی ساده برای رقابت و خنده",19,Color.rgb(54,48,72));
-        hero.setMinHeight(126);hero.setBackground(gradient(Color.rgb(255,224,174),Color.rgb(255,196,145),22));hero.setElevation(2);
+        hero.setMinHeight(142);hero.setLineSpacing(7,1.1f);hero.setBackground(gradient(Color.rgb(255,224,174),Color.rgb(255,196,145),22));hero.setElevation(2);
         LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);h.setMargins(0,0,0,18);root.addView(hero,h);
         TextView label=text("بازی‌ها",19,Color.rgb(39,49,78));label.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);root.addView(label);
         LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);
@@ -61,5 +64,33 @@ public class MainActivity extends Activity {
     boolean isWhite(char p){return Character.isUpperCase(p);}
     void chessTap(int r,int c){char p=board[r][c];if(selectedR<0){if(p!='.'&&isWhite(p)==whiteTurn){selectedR=r;selectedC=c;chessDraw("مهره انتخاب شد؛ خانه مقصد را بزن");}return;}if(r==selectedR&&c==selectedC){selectedR=selectedC=-1;chessDraw("انتخاب لغو شد");return;}char from=board[selectedR][selectedC];if(p!='.'&&isWhite(p)==whiteTurn){selectedR=r;selectedC=c;chessDraw("مهره جدید انتخاب شد");return;}if(validMove(selectedR,selectedC,r,c,from)){board[r][c]=from;board[selectedR][selectedC]='.';selectedR=selectedC=-1;whiteTurn=!whiteTurn;chessDraw("حرکت ثبت شد؛ نوبت "+(whiteTurn?"سفید":"سیاه"));}else chessDraw("حرکت مجاز نیست؛ مقصد دیگری انتخاب کن");}
     boolean validMove(int r,int c,int tr,int tc,char p){int dr=tr-r,dc=tc-c;if(dr==0&&dc==0)return false;boolean w=isWhite(p);char dest=board[tr][tc];if(dest!='.'&&isWhite(dest)==w)return false;char q=Character.toLowerCase(p);int ar=Math.abs(dr),ac=Math.abs(dc);if(q=='p'){int dir=w?-1:1;if(dc==0&&dest=='.'&&dr==dir)return true;if(dc==0&&dest=='.'&&r==(w?6:1)&&dr==2*dir&&board[r+dir][c]=='.')return true;return ac==1&&dr==dir&&dest!='.';}if(q=='n')return ar*ac==2;if(q=='k')return ar<=1&&ac<=1;if(q=='r'&&!(dr==0||dc==0))return false;if(q=='b'&&ar!=ac)return false;if(q=='q'&&!(dr==0||dc==0||ar==ac))return false;if(q=='r'||q=='b'||q=='q'){int sr=Integer.signum(dr),sc=Integer.signum(dc),x=r+sr,y=c+sc;while(x!=tr||y!=tc){if(board[x][y]!='.')return false;x+=sr;y+=sc;}return true;}return false;}
+
+    class GameArt extends View {
+        final String kind; final int accent; final Paint p=new Paint(3);
+        GameArt(android.content.Context c,String k,int a){super(c);kind=k;accent=a;}
+        void fill(Canvas c,int color){p.setColor(color);p.setStyle(Paint.Style.FILL);}
+        void stroke(Canvas c,int color,float w){p.setColor(color);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(w);p.setStrokeCap(Paint.Cap.ROUND);}
+        @Override protected void onDraw(Canvas canvas){
+            super.onDraw(canvas);canvas.save();float scale=Math.min(getWidth(),getHeight())/100f;canvas.translate((getWidth()-100*scale)/2,(getHeight()-100*scale)/2);canvas.scale(scale,scale);
+            fill(canvas,Color.rgb(247,241,231));canvas.drawRoundRect(new RectF(2,2,98,98),22,22,p);
+            if(kind.equals("🎲")){
+                int[] cs={Color.rgb(226,83,75),Color.rgb(77,164,119),Color.rgb(83,137,211),Color.rgb(242,190,69)};
+                for(int i=0;i<4;i++){fill(canvas,cs[i]);float x=(i%2)*43+7,y=(i/2)*43+7;canvas.drawRoundRect(new RectF(x,y,x+39,y+39),9,9,p);fill(canvas,Color.WHITE);canvas.drawCircle(x+19.5f,y+19.5f,4,p);}
+                fill(canvas,Color.WHITE);canvas.drawCircle(50,50,13,p);fill(canvas,Color.rgb(64,75,105));canvas.drawCircle(50,50,5,p);
+            } else if(kind.equals("⭕")){
+                stroke(canvas,Color.rgb(73,119,190),5);canvas.drawLine(35,18,35,82,p);canvas.drawLine(65,18,65,82,p);canvas.drawLine(18,35,82,35,p);canvas.drawLine(18,65,82,65,p);
+                stroke(canvas,Color.rgb(226,91,84),5);canvas.drawCircle(50,50,12,p);stroke(canvas,Color.rgb(73,119,190),5);canvas.drawLine(20,20,30,30,p);canvas.drawLine(30,20,20,30,p);
+            } else if(kind.equals("♟")){
+                for(int r=0;r<4;r++)for(int col=0;col<4;col++){fill(canvas,((r+col)%2==0)?Color.rgb(237,222,190):Color.rgb(91,124,101));canvas.drawRect(12+col*19,12+r*19,31+col*19,31+r*19,p);}
+                fill(canvas,Color.WHITE);canvas.drawCircle(50,48,10,p);canvas.drawRoundRect(new RectF(38,57,62,72),5,5,p);stroke(canvas,Color.rgb(44,57,52),2);canvas.drawCircle(50,48,10,p);canvas.drawRoundRect(new RectF(38,57,62,72),5,5,p);
+            } else {
+                fill(canvas,Color.WHITE);canvas.drawRoundRect(new RectF(18,10,80,89),7,7,p);stroke(canvas,Color.rgb(207,190,164),2);canvas.drawRoundRect(new RectF(18,10,80,89),7,7,p);
+                stroke(canvas,accent,3);for(int y=34;y<78;y+=14)canvas.drawLine(29,y,68,y,p);
+                fill(canvas,Color.rgb(255,190,91));canvas.save();canvas.rotate(38,73,28);canvas.drawRoundRect(new RectF(68,13,78,49),4,4,p);fill(canvas,Color.rgb(66,78,108));canvas.drawRect(68,13,78,19,p);canvas.restore();
+            }
+            canvas.restore();
+        }
+    }
+
 }
 
