@@ -127,8 +127,8 @@ func _draw_ludo(size: Vector2) -> void:
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
-    draw_texture_rect(board_viewport.get_texture(), board_rect, false)
     board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
+    draw_texture_rect(board_viewport.get_texture(), board_rect, false)
     var die_y := board_rect.end.y + 24
     die_rect = Rect2(size.x * 0.5 - 48, die_y, 96, 96)
     _panel(die_rect.grow(4), Color("#365578"), 25)
