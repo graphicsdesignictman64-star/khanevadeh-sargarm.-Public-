@@ -73,21 +73,21 @@ func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color
 
 func _make_board() -> void:
     _box(self, Vector3(15.5,0.42,15.5), Vector3(0,-0.30,0), Color("#8e6847"))
-    _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#ead4ad"))
+    _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#bda98d"))
 
     # Raised colored home quarters with inset ivory pads.
     var yards := [Vector3(-5,0,-5),Vector3(5,0,-5),Vector3(5,0,5),Vector3(-5,0,5)]
     for p in range(4):
         _box(self, Vector3(4.95,0.18,4.95), yards[p] + Vector3(0,0.02,0), COLORS[p].darkened(0.10))
-        _box(self, Vector3(3.45,0.10,3.45), yards[p] + Vector3(0,0.17,0), Color("#fff0d8"))
+        _box(self, Vector3(3.45,0.10,3.45), yards[p] + Vector3(0,0.17,0), Color("#d8c6a7"))
         for slot in HOME_SLOTS[p]:
             var v := _grid(slot)
-            _cylinder(self, 0.49, 0.16, Vector3(v.x,0.30,v.z), COLORS[p].lightened(0.10))
+            _cylinder(self, 0.49, 0.16, Vector3(v.x,0.30,v.z), COLORS[p].darkened(0.04))
 
     # Individual raised path tiles and colored home lanes.
     for i in range(TRACK.size()):
         var c: Vector2i = TRACK[i]
-        var col := Color("#fffaf0")
+        var col := Color("#d6d0c3")
         for p in range(4):
             if i == STARTS[p]:
                 col = COLORS[p]
