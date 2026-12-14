@@ -201,7 +201,7 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
                 grid_pos = Vector2(7.5,7.5)
             var world_pos := _grid(grid_pos)
             var pawn: Node3D = pawn_nodes[p][n]
-            var target_position := Vector3(world_pos.x, 0.34, world_pos.z)
+            var target_position := Vector3(world_pos.x, 0.23, world_pos.z)
             if not pawn.has_meta("target_position") or pawn.get_meta("target_position") != target_position:
                 pawn.set_meta("target_position", target_position)
                 var move_tween := create_tween()
