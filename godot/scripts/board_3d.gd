@@ -109,7 +109,7 @@ func _make_board() -> void:
 func _make_dice() -> void:
     dice_visual = Node3D.new()
     dice_visual.name = "ThreeDimensionalDice"
-    dice_visual.position = Vector3(0, 0.95, 0)
+    dice_visual.position = Vector3(0, 0.95, 8.55)
     add_child(dice_visual)
 
     var cube := MeshInstance3D.new()
