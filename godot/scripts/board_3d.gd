@@ -16,6 +16,7 @@ const TRACK := [
     Vector2i(7,0),Vector2i(6,0)
 ]
 const STARTS := [10,49,36,23]
+const SAFE_CELLS := [0,8,10,13,21,23,26,34,36,39,47,49]
 const TRACK_STEPS := 49
 const FINISH_STEP := 55
 const LANES := [
@@ -96,6 +97,8 @@ func _make_board() -> void:
         var v := _grid(Vector2(c))
         _cylinder(self, 0.43, 0.18, Vector3(v.x,0.18,v.z), col)
         _cylinder(self, 0.31, 0.025, Vector3(v.x,0.285,v.z), col.lightened(0.18))
+        if i in SAFE_CELLS:
+            _cylinder(self, 0.105, 0.035, Vector3(v.x,0.315,v.z), Color("#e8b94f"), 20)
     for p in range(4):
         for c in LANES[p]:
             var v := _grid(Vector2(c))
@@ -188,7 +191,7 @@ func _make_pawns() -> void:
 func _grid(c: Vector2) -> Vector3:
     return Vector3(c.x - 7.0, 0.0, c.y - 7.0)
 
-func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
+func sync_pawns(steps: Array, active_player: int, dice: int, active_players: Array = [0,1,2,3]) -> void:
     for p in range(4):
         for n in range(4):
             var step: int = steps[p][n]
@@ -218,7 +221,7 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
                 move_tween.set_trans(Tween.TRANS_BACK)
                 move_tween.set_ease(Tween.EASE_OUT)
                 move_tween.tween_property(pawn, "position", target_position, 0.18)
-            pawn.visible = true
+            pawn.visible = active_players.has(p)
             var scale_value := 1.0
             if p == active_player and dice > 0:
                 scale_value = 1.10
