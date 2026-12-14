@@ -50,7 +50,7 @@ jobs:
       - name: Export Godot Android APK
         run: |
           mkdir -p godot/build
-          godot --headless --verbose --path godot --export-debug "Android" godot/build/family-fun-godot-debug.apk
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" godot --headless --verbose --path godot --export-debug "Android" godot/build/family-fun-godot-debug.apk
       - name: Upload Godot APK
         uses: actions/upload-artifact@v4
         with:
