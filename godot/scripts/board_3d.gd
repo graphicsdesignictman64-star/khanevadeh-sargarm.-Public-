@@ -194,7 +194,7 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
             if step == -1:
                 grid_pos = HOME_SLOTS[p][n]
             elif step < 52:
-                grid_pos = Vector2(TRACK[(STARTS[p] - step + 52) % 52])
+                grid_pos = Vector2(TRACK[(STARTS[p] + step) % 52])
             elif step < 58:
                 grid_pos = Vector2(LANES[p][step - 52])
             else:
