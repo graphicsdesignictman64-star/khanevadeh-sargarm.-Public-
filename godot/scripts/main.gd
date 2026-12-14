@@ -368,20 +368,24 @@ func _input(event: InputEvent) -> void:
 
 func _pawn_touched(point: Vector2) -> int:
     var best := -1
-    var best_distance := cell_size * 0.88
+    var best_distance := cell_size * 1.35
     for pawn in range(4):
         if not _is_movable(current_player, pawn):
             continue
-        var step: int = pawn_steps[current_player][pawn]
         var center: Vector2
-        if step == -1:
-            center = _home_slot_positions(current_player)[pawn]
-        elif step < 52:
-            center = _grid_center(TRACK[(STARTS[current_player] + step) % 52])
-        elif step < 58:
-            center = _grid_center(HOME_LANES[current_player][step - 52])
+        if board_3d != null and board_viewport != null:
+            var projected: Vector2 = board_3d.get_pawn_screen_position(current_player, pawn)
+            center = board_rect.position + Vector2(projected.x / 720.0 * board_rect.size.x, projected.y / 720.0 * board_rect.size.y)
         else:
-            continue
+            var step: int = pawn_steps[current_player][pawn]
+            if step == -1:
+                center = _home_slot_positions(current_player)[pawn]
+            elif step < 52:
+                center = _grid_center(TRACK[(STARTS[current_player] + step) % 52])
+            elif step < 58:
+                center = _grid_center(HOME_LANES[current_player][step - 52])
+            else:
+                continue
         var distance := center.distance_to(point)
         if distance < best_distance:
             best_distance = distance
