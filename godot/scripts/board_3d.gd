@@ -1,4 +1,4 @@
-extends Node3D
+extends "res://scripts/game_3d_stage.gd"
 
 const COLORS := [
     Color("#f20d16"), Color("#1018ef"),
@@ -34,6 +34,7 @@ var dice_visual: Node3D
 var dice_pips: Array = []
 
 func _ready() -> void:
+    super._ready()
     _make_board()
     _make_pawns()
     _make_dice()
@@ -71,30 +72,6 @@ func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color
     return node
 
 func _make_board() -> void:
-    var world := WorldEnvironment.new()
-    var env := Environment.new()
-    env.background_mode = Environment.BG_COLOR
-    env.background_color = Color("#101b30")
-    env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-    env.ambient_light_color = Color("#b9cce5")
-    env.ambient_light_energy = 0.65
-    world.environment = env
-    add_child(world)
-
-    var camera := Camera3D.new()
-    camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-    camera.size = 16.0
-    camera.position = Vector3(0, 30, 6)
-    add_child(camera)
-    camera.look_at_from_position(camera.position, Vector3.ZERO, Vector3.UP)
-    camera.current = true
-
-    var light := DirectionalLight3D.new()
-    light.rotation_degrees = Vector3(-48, -28, 0)
-    light.light_energy = 1.35
-    light.shadow_enabled = true
-    add_child(light)
-
     _box(self, Vector3(15.5,0.42,15.5), Vector3(0,-0.30,0), Color("#8e6847"))
     _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#ead4ad"))
 
