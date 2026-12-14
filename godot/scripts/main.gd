@@ -423,6 +423,12 @@ func _roll_dice() -> void:
         board_3d.set_dice_value(dice_value)
     _play_sfx(520.0 + float(dice_value) * 85.0, 0.28)
     rolling = false
+    if dice_value == 6:
+        # Six is a bonus-roll trigger only. The following roll supplies the move distance.
+        notice = "شش آمد! دوباره تاس بنداز؛ عدد تاس بعدی حرکت مهره است."
+        dice_value = 0
+        queue_redraw()
+        return
     notice = "عدد " + str(dice_value) + " آمد؛ مهره روشن را لمس کن"
     var can_move := false
     for pawn in range(4):
