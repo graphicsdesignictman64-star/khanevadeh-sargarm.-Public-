@@ -17,7 +17,7 @@ public class MainActivity extends Activity {
     final int bg=Color.rgb(244,246,250), card=Color.rgb(255,255,255), gold=Color.rgb(255,177,92), cream=Color.rgb(34,43,66);
     LinearLayout root; Random random=new Random();
     int[] cells=new int[9]; int ticTurn=1; boolean ticOver=false;
-    int[] pawn=new int[4]; int players=2, current=0;
+    int[][] ludoPawn=new int[4][4]; int players=2, current=0, ludoDice=0; boolean ludoRolled=false;
     char[][] board=new char[8][8]; boolean whiteTurn=true; int selectedR=-1,selectedC=-1;
     String[] letters={"آ","ب","پ","ت","ج","چ","ح","خ","د","ر","ز","س","ش","ف","ک","گ","م","ن"};
     @Override public void onCreate(Bundle b){super.onCreate(b); home();}
@@ -55,8 +55,87 @@ public class MainActivity extends Activity {
     boolean hasEmpty(){for(int x:cells)if(x==0)return true;return false;}
     void ludoSetup(){base("تنظیم بازی منچ");panel("تعداد بازیکنان را انتخاب کنید");for(int n=2;n<=4;n++){final int k=n;addButton(n+" بازیکن",()->ludoStart(k));}addButton("بازگشت",()->home());}
     String[] colors={"🔴","🟢","🔵","🟡"};
-    void ludoStart(int n){players=n;Arrays.fill(pawn,0);current=0;ludoDraw("تاس را بیندازید");}
-    void ludoDraw(String msg){base("منچ خانوادگی");panel(msg);for(int i=0;i<players;i++)panel(colors[i]+" بازیکن "+(i+1)+" • خانه "+pawn[i]+"/30");panel("نوبت بازیکن "+(current+1)+" "+colors[current]);addButton("🎲 انداختن تاس",()->{int dice=random.nextInt(6)+1;if(pawn[current]==0&&dice!=6){current=(current+1)%players;ludoDraw("عدد "+dice+" آمد؛ برای شروع باید ۶ بیاوری.");}else{pawn[current]=Math.min(30,pawn[current]+dice);if(pawn[current]>=30){ludoDraw("🏆 بازیکن "+(current+1)+" برنده شد!");addButton("بازی جدید",()->ludoStart(players));return;}current=(current+1)%players;ludoDraw("عدد تاس: "+dice);}});addButton("بازگشت به خانه",()->home());}
+    void ludoStart(int n){players=n;for(int p=0;p<4;p++)Arrays.fill(ludoPawn[p],-1);current=0;ludoDice=0;ludoRolled=false;ludoDraw("نوبت بازیکن اول؛ تاس را بینداز");}
+    int[] ludoStartIndex={0,13,26,39};
+    int[] ludoColor={Color.rgb(220,65,65),Color.rgb(54,158,104),Color.rgb(64,124,210),Color.rgb(238,183,55)};
+    String[] ludoNames={"قرمز","سبز","آبی","زرد"};
+    boolean ludoSafe(int track){return track==0||track==8||track==13||track==21||track==26||track==34||track==39||track==47;}
+    void ludoDraw(String msg){
+        base("منچ خانوادگی");
+        panel(msg);
+        panel("نوبت "+ludoNames[current]+" • "+(ludoRolled?"عدد تاس: "+ludoDice:"تاس هنوز انداخته نشده"));
+        LudoBoard boardView=new LudoBoard(this);
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,340);bp.setMargins(0,4,0,8);root.addView(boardView,bp);
+        for(int p=0;p<players;p++){
+            String line=ludoNames[p]+"  ";
+            int done=0;for(int x:ludoPawn[p])if(x==58)done++;
+            line+="مهره‌های رسیده: "+done+"/4";
+            panel(line);
+        }
+        if(!ludoRolled)addButton("🎲 انداختن تاس",()->{ludoDice=random.nextInt(6)+1;ludoRolled=true;ludoDraw("عدد "+ludoDice+" آمد؛ یکی از مهره‌های روشن را انتخاب کن");});
+        else{
+            boolean any=false;
+            for(int i=0;i<4;i++){final int token=i;if(ludoCanMove(current,i,ludoDice)){any=true;String label="مهره "+(i+1)+"  •  "+ludoPositionText(ludoPawn[current][i])+"  ← حرکت "+ludoDice;addButton(label,()->ludoMove(token));}}
+            if(!any)addButton("هیچ مهره‌ای حرکت نمی‌کند؛ رد کردن نوبت",()->ludoFinishTurn(false));
+        }
+        addButton("بازگشت به خانه",()->home());
+    }
+    String ludoPositionText(int pos){if(pos<0)return "در خانه";if(pos==58)return "رسیده به مقصد";if(pos>=52)return "مسیر پایانی "+(pos-51)+"/6";return "مسیر "+(pos+1)+"/52";}
+    boolean ludoCanMove(int player,int token,int dice){
+        int pos=ludoPawn[player][token];if(pos==58)return false;
+        if(pos<0)return dice==6;
+        return pos+dice<=58;
+    }
+    void ludoMove(int token){
+        if(!ludoRolled||!ludoCanMove(current,token,ludoDice))return;
+        int old=ludoPawn[current][token];
+        if(old<0)ludoPawn[current][token]=0;else ludoPawn[current][token]+=ludoDice;
+        boolean captured=false;
+        int now=ludoPawn[current][token];
+        if(now<52){
+            int landing=(ludoStartIndex[current]+now)%52;
+            if(!ludoSafe(landing)){
+                for(int p=0;p<players;p++)if(p!=current)for(int t=0;t<4;t++){
+                    int op=ludoPawn[p][t];
+                    if(op>=0&&op<52&&(ludoStartIndex[p]+op)%52==landing){ludoPawn[p][t]=-1;captured=true;}
+                }
+            }
+        }
+        boolean won=true;for(int x:ludoPawn[current])if(x!=58)won=false;
+        if(won){ludoRolled=false;ludoDraw("🏆 "+ludoNames[current]+" برنده شد! هر چهار مهره به مقصد رسیدند.");addButton("بازی جدید",()->ludoStart(players));return;}
+        boolean six=ludoDice==6;
+        ludoRolled=false;
+        if(six){ludoDraw(captured?"مهره حریف را زدی! چون ۶ آوردی دوباره تاس بینداز.":"حرکت انجام شد؛ چون ۶ آوردی دوباره نوبت توست.");}
+        else ludoFinishTurn(captured);
+    }
+    void ludoFinishTurn(boolean captured){
+        current=(current+1)%players;
+        ludoRolled=false;
+        ludoDraw(captured?"💥 مهره حریف به خانه برگشت؛ نوبت "+ludoNames[current]:"نوبت "+ludoNames[current]+"؛ تاس را بینداز");
+    }
+    class LudoBoard extends View{
+        Paint paint=new Paint(3);float cx,cy,ring;
+        LudoBoard(android.content.Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
+        void circle(Canvas c,float x,float y,float r,int color){paint.setColor(color);paint.setStyle(Paint.Style.FILL);c.drawCircle(x,y,r,paint);}
+        @Override protected void onDraw(Canvas c){
+            super.onDraw(c);float size=Math.min(getWidth(),getHeight());cx=getWidth()/2f;cy=getHeight()/2f;ring=size*.39f;
+            paint.setColor(Color.rgb(250,247,239));c.drawRoundRect(new RectF(3,3,getWidth()-3,getHeight()-3),24,24,paint);
+            circle(c,cx,cy,ring+25,Color.rgb(226,224,216));
+            for(int i=0;i<52;i++){double a=-Math.PI/2+i*Math.PI*2/52;float x=cx+(float)Math.cos(a)*ring,y=cy+(float)Math.sin(a)*ring;circle(c,x,y,8,ludoSafe(i)?Color.rgb(255,215,130):Color.WHITE);paint.setColor(Color.rgb(180,178,170));paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1);c.drawCircle(x,y,8,paint);paint.setStyle(Paint.Style.FILL);}
+            for(int p=0;p<players;p++){
+                double a=-Math.PI/2+ludoStartIndex[p]*Math.PI*2/52;float x=cx+(float)Math.cos(a)*ring,y=cy+(float)Math.sin(a)*ring;
+                paint.setColor(ludoColor[p]);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(4);c.drawCircle(x,y,13,paint);paint.setStyle(Paint.Style.FILL);
+                for(int t=0;t<4;t++){
+                    int pos=ludoPawn[p][t];float px,py;
+                    if(pos<0){double ha=-Math.PI/2+p*Math.PI/2;px=cx+(float)Math.cos(ha)*ring*.72f+(t%2)*13-6;py=cy+(float)Math.sin(ha)*ring*.72f+(t/2)*13-6;}
+                    else if(pos<52){double pa=-Math.PI/2+(ludoStartIndex[p]+pos)*Math.PI*2/52;px=cx+(float)Math.cos(pa)*ring;py=cy+(float)Math.sin(pa)*ring;}
+                    else{double ha=-Math.PI/2+p*Math.PI/2;float k=(58-pos)/7f;px=cx+(float)Math.cos(ha)*ring*k*.72f;py=cy+(float)Math.sin(ha)*ring*k*.72f;}
+                    circle(c,px,py,7,ludoColor[p]);paint.setColor(Color.WHITE);paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(1.5f);c.drawCircle(px,py,7,paint);paint.setStyle(Paint.Style.FILL);
+                }
+            }
+            circle(c,cx,cy,25,Color.rgb(52,65,105));paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(15);paint.setTypeface(Typeface.DEFAULT_BOLD);c.drawText("منچ",cx,cy+5,paint);
+        }
+    }
     void nameFamily(){String letter=letters[random.nextInt(letters.length)];base("اسم‌فامیل");panel("حرف این دور: "+letter);String[] labels={"اسم","فامیل","شهر","غذا","حیوان","اشیا"};EditText[] fields=new EditText[labels.length];for(int i=0;i<labels.length;i++){root.addView(text(labels[i],15,cream));EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(cream);e.setHintTextColor(Color.LTGRAY);e.setHint("با حرف "+letter+" بنویس");e.setBackground(shape(card,12));fields[i]=e;root.addView(e,new LinearLayout.LayoutParams(-1,52));}gap();addButton("پایان دور و امتیازدهی",()->{int count=0;for(EditText e:fields)if(e.getText().toString().trim().length()>0)count++;panel("پاسخ‌های ثبت‌شده: "+count+" از ۶ • هر پاسخ معتبر ۱۰ امتیاز");});addButton("حرف بعدی",()->nameFamily());addButton("بازگشت به خانه",()->home());}
     void chessStart(){String[] a={"rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"};for(int r=0;r<8;r++)for(int c=0;c<8;c++)board[r][c]=a[r].charAt(c);whiteTurn=true;selectedR=selectedC=-1;chessDraw("نوبت سفید");}
     void chessDraw(String msg){base("شطرنج");panel(msg);for(int r=0;r<8;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<8;c++){final int rr=r,cc=c;TextView v=text(piece(board[r][c]),23,((r+c)%2==0)?bg:cream);v.setBackground(shape(((r+c)%2==0)?Color.rgb(220,205,172):Color.rgb(90,119,99),3));if(r==selectedR&&c==selectedC)v.setBackground(shape(gold,3));v.setOnClickListener(x->chessTap(rr,cc));row.addView(v,new LinearLayout.LayoutParams(0,42,1));}root.addView(row);}addButton("شروع دوباره",()->chessStart());addButton("بازگشت به خانه",()->home());}
