@@ -34,6 +34,13 @@ jobs:
           test -f extracted/khanevadeh-sargarm/settings.gradle.kts
           test -f extracted/khanevadeh-sargarm/app/build.gradle.kts
 
+      - name: Align Java and Kotlin JVM targets
+        run: |
+          BUILD_FILE="extracted/khanevadeh-sargarm/app/build.gradle.kts"
+          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g; s/JavaVersion.VERSION_8/JavaVersion.VERSION_17/g' "$BUILD_FILE"
+          echo "Updated Java compile target:"
+          grep -nE 'sourceCompatibility|targetCompatibility|jvmTarget' "$BUILD_FILE" || true
+
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
