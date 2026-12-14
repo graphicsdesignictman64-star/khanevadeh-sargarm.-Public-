@@ -43,13 +43,9 @@ var board_3d: Node3D
 func _ready() -> void:
     randomize()
     sfx_player = AudioStreamPlayer.new()
-    var generator := AudioStreamGenerator.new()
-    generator.mix_rate = 22050.0
-    generator.buffer_length = 0.25
-    sfx_player.stream = generator
-    sfx_player.volume_db = -7.0
+    sfx_player.volume_db = 0.0
+    sfx_player.bus = "Master"
     add_child(sfx_player)
-    sfx_player.play()
     board_viewport = SubViewport.new()
     board_viewport.name = "Game3DViewport"
     board_viewport.size = Vector2i(720, 720)
@@ -66,18 +62,24 @@ func _ready() -> void:
 func _play_sfx(frequency: float, duration: float = 0.11) -> void:
     if sfx_player == null:
         return
-    var playback := sfx_player.get_stream_playback() as AudioStreamGeneratorPlayback
-    if playback == null:
-        return
-    var sample_rate := 22050.0
-    var frame_count := int(sample_rate * duration)
-    var samples := PackedVector2Array()
-    samples.resize(frame_count)
+    var sample_rate := 22050
+    var frame_count := maxi(1, int(float(sample_rate) * duration))
+    var wav := AudioStreamWAV.new()
+    wav.format = AudioStreamWAV.FORMAT_16_BITS
+    wav.mix_rate = sample_rate
+    wav.stereo = false
+    var pcm := PackedByteArray()
+    pcm.resize(frame_count * 2)
     for i in range(frame_count):
-        var envelope := 1.0 - float(i) / float(frame_count)
-        var sample := sin(TAU * frequency * float(i) / sample_rate) * 0.17 * envelope
-        samples[i] = Vector2(sample, sample)
-    playback.push_buffer(samples)
+        var t := float(i) / float(sample_rate)
+        var envelope := pow(1.0 - float(i) / float(frame_count), 1.8)
+        var tone := sin(TAU * frequency * t)
+        var overtone := sin(TAU * frequency * 2.01 * t) * 0.22
+        var sample := clampf((tone + overtone) * 0.48 * envelope, -1.0, 1.0)
+        pcm.encode_s16(i * 2, int(sample * 32767.0))
+    wav.data = pcm
+    sfx_player.stream = wav
+    sfx_player.play()
 
 func _new_game() -> void:
     pawn_steps.clear()
@@ -392,12 +394,13 @@ func _roll_dice() -> void:
         board_3d.animate_dice_roll()
     for i in range(9):
         dice_value = randi_range(1, 6)
+        _play_sfx(220.0 + float(i % 3) * 55.0, 0.045)
         queue_redraw()
-        await get_tree().create_timer(0.055).timeout
+        await get_tree().create_timer(0.075).timeout
     dice_value = randi_range(1, 6)
     if board_3d != null:
         board_3d.set_dice_value(dice_value)
-    _play_sfx(470.0 + float(dice_value) * 65.0, 0.16)
+    _play_sfx(520.0 + float(dice_value) * 85.0, 0.28)
     rolling = false
     notice = "عدد " + str(dice_value) + " آمد؛ مهره روشن را لمس کن"
     var can_move := false
@@ -420,6 +423,7 @@ func _move_pawn(player: int, pawn: int) -> void:
     var old_step: int = pawn_steps[player][pawn]
     if old_step == -1:
         pawn_steps[player][pawn] = 0
+        _play_sfx(390.0, 0.18)
     else:
         for i in range(dice_value):
             pawn_steps[player][pawn] += 1
