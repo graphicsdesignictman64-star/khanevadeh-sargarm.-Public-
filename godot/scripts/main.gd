@@ -150,7 +150,7 @@ func _draw_board_2d() -> void:
         Vector2i(9, 9), Vector2i(0, 9)
     ]
     for player in range(4):
-        var origin := yard_origins[player]
+        var origin: Vector2i = yard_origins[player]
         var yard := Rect2(board_rect.position + Vector2(origin) * cell_size, Vector2.ONE * cell_size * 6.0)
         draw_rect(yard, COLORS[player].darkened(0.12), true)
         draw_rect(yard, Color("#3a2b27"), false, 2.0)
