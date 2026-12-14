@@ -194,10 +194,10 @@ func _draw_ludo(size: Vector2) -> void:
     _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     var control_y := 114.0
     var control_w := (size.x - 32.0) / 5.0
-    var control_labels := [str(player_count) + " نفر", "۳ نفر", "۴ نفر", "سد: " + ("روشن" if blockades_enabled else "خاموش"), "پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش")]
+    var control_labels := ["۲ نفر", "۳ نفر", "۴ نفر", "سد: " + ("روشن" if blockades_enabled else "خاموش"), "پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش")]
     for i in range(5):
         var control_rect := Rect2(16.0 + i * control_w, control_y, control_w - 3.0, 30.0)
-        _panel(control_rect, Color("#31506b") if i < 3 else Color("#385044"), 9)
+        _panel(control_rect, (Color("#31506b") if i < 3 else Color("#385044")) if i >= 3 or i + 2 == player_count else Color("#527b9c"), 9)
         _text(control_labels[i], control_rect.grow(-2), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
     var board_size := minf(size.x - 32.0, size.y * 0.535)
@@ -205,7 +205,7 @@ func _draw_ludo(size: Vector2) -> void:
     cell_size = board_size / 15.0
     # The Ludo play surface is rendered by the reusable real 3D stage.
     if board_viewport != null and board_3d != null:
-        board_3d.sync_pawns(pawn_steps, current_player, dice_value)
+        board_3d.sync_pawns(pawn_steps, current_player, dice_value, _active_player_ids())
         draw_texture_rect(board_viewport.get_texture(), board_rect, false)
     var die_y := board_rect.end.y + 24
     die_rect = Rect2(size.x * 0.5 - 72, die_y, 144, 82)
