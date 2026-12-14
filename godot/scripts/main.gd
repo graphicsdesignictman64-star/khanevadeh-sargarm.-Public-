@@ -462,7 +462,7 @@ func _capture_if_needed(player: int, pawn: int) -> void:
         for other_pawn in range(4):
             var other_step: int = pawn_steps[other][other_pawn]
             if other_step >= 0 and other_step < 52:
-                var other_landing: int = (int(STARTS[other]) - other_step + 52) % 52
+                var other_landing: int = (int(STARTS[other]) + other_step) % 52
                 if other_landing == landing:
                     pawn_steps[other][other_pawn] = -1
                     captured += 1
