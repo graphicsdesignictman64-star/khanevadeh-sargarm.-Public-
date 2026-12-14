@@ -157,7 +157,7 @@ func _draw_pawns() -> void:
             if step == -1:
                 center = home_slots[pawn]
             elif step < 52:
-                var route_index := (STARTS[player] + step) % 52
+                var route_index: int = (int(STARTS[player]) + step) % 52
                 center = _grid_center(TRACK[route_index])
             elif step < 58:
                 center = _grid_center(HOME_LANES[player][step - 52])
@@ -337,7 +337,7 @@ func _capture_if_needed(player: int, pawn: int) -> void:
     var step: int = pawn_steps[player][pawn]
     if step < 0 or step >= 52:
         return
-    var landing := (STARTS[player] + step) % 52
+    var landing: int = (int(STARTS[player]) + step) % 52
     if landing in SAFE_CELLS:
         return
     for other in range(4):
