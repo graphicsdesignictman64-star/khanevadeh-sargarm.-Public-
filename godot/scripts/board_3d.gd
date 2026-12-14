@@ -16,6 +16,8 @@ const TRACK := [
     Vector2i(7,0),Vector2i(6,0)
 ]
 const STARTS := [10,49,36,23]
+const TRACK_STEPS := 49
+const FINISH_STEP := 55
 const LANES := [
     [Vector2i(1,7),Vector2i(2,7),Vector2i(3,7),Vector2i(4,7),Vector2i(5,7),Vector2i(6,7)],
     [Vector2i(7,1),Vector2i(7,2),Vector2i(7,3),Vector2i(7,4),Vector2i(7,5),Vector2i(7,6)],
@@ -193,10 +195,18 @@ func sync_pawns(steps: Array, active_player: int, dice: int) -> void:
             var grid_pos: Vector2
             if step == -1:
                 grid_pos = HOME_SLOTS[p][n]
-            elif step < 52:
-                grid_pos = Vector2(TRACK[(STARTS[p] + step) % 52])
-            elif step < 58:
-                grid_pos = Vector2(LANES[p][step - 52])
+            elif step < TRACK_STEPS:
+                var route: Array = []
+                var index: int = STARTS[p]
+                while route.size() < 52:
+                    if index == STARTS[p] or not (index in STARTS):
+                        route.append(index)
+                    index = (index - 1 + 52) % 52
+                    if index == STARTS[p]:
+                        break
+                grid_pos = Vector2(TRACK[int(route[step])])
+            elif step < FINISH_STEP:
+                grid_pos = Vector2(LANES[p][step - TRACK_STEPS])
             else:
                 grid_pos = Vector2(7.5,7.5)
             var world_pos := _grid(grid_pos)
