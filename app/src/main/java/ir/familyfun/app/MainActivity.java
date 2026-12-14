@@ -11,7 +11,7 @@ import android.widget.*;
 import java.util.*;
 
 public class MainActivity extends Activity {
-    final int bg=Color.rgb(17,34,31), card=Color.rgb(30,55,49), gold=Color.rgb(244,190,92), cream=Color.rgb(250,246,232);
+    final int bg=Color.rgb(244,246,250), card=Color.rgb(255,255,255), gold=Color.rgb(255,177,92), cream=Color.rgb(34,43,66);
     LinearLayout root; Random random=new Random();
     int[] cells=new int[9]; int ticTurn=1; boolean ticOver=false;
     int[] pawn=new int[4]; int players=2, current=0;
@@ -21,12 +21,31 @@ public class MainActivity extends Activity {
     GradientDrawable shape(int color,int radius){GradientDrawable d=new GradientDrawable();d.setColor(color);d.setCornerRadius(radius);return d;}
     GradientDrawable gradient(int top,int bottom,int radius){GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,new int[]{top,bottom});d.setCornerRadius(radius);d.setStroke(1,Color.argb(45,255,255,255));return d;}
     TextView text(String s,int size,int color){TextView t=new TextView(this);t.setText(s);t.setTextSize(size);t.setTextColor(color);t.setGravity(Gravity.CENTER);t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);t.setPadding(10,10,10,10);return t;}
-    Button btn(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setTextColor(bg);b.setTextSize(17);b.setAllCaps(false);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setElevation(5);b.setBackground(gradient(Color.rgb(255,218,139),gold,22));b.setOnClickListener(v->r.run());return b;}
-    void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(16,14,16,22);root.setBackground(gradient(Color.rgb(24,49,45),bg,0));ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);TextView heading=text(title,25,gold);heading.setPadding(12,18,12,18);heading.setBackground(gradient(Color.rgb(43,78,67),Color.rgb(27,52,47),24));heading.setElevation(4);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,0,0,14);root.addView(heading,hp);}
+    Button btn(String s,Runnable r){Button b=new Button(this);b.setText(s);b.setTextColor(Color.WHITE);b.setTextSize(16);b.setAllCaps(false);b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);b.setElevation(2);b.setBackground(gradient(Color.rgb(75,91,145),Color.rgb(49,64,112),18));b.setOnClickListener(v->r.run());return b;}
+    void base(String title){root=new LinearLayout(this);root.setOrientation(1);root.setPadding(18,16,18,24);root.setBackgroundColor(bg);ScrollView sc=new ScrollView(this);sc.setFillViewport(true);sc.addView(root);setContentView(sc);TextView heading=text(title,23,Color.WHITE);heading.setPadding(16,20,16,20);heading.setBackground(gradient(Color.rgb(49,64,112),Color.rgb(35,47,88),20));heading.setElevation(3);LinearLayout.LayoutParams hp=new LinearLayout.LayoutParams(-1,-2);hp.setMargins(0,0,0,16);root.addView(heading,hp);}
     void gap(){root.addView(new View(this),new LinearLayout.LayoutParams(1,10));}
     void addButton(String s,Runnable r){Button b=btn(s,r);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,58);p.setMargins(0,7,0,7);root.addView(b,p);}
-    void panel(String s){TextView t=text(s,16,cream);t.setMinHeight(54);t.setBackground(gradient(Color.rgb(43,70,62),card,18));t.setElevation(2);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,9);root.addView(t,p);}
-    void home(){base("✦ خانواده سرگرم ✦");TextView hero=text("🎉\nدورهمی، خنده و رقابت!\n\nچهار بازی برای لحظه‌های شاد کنار خانواده",19,cream);hero.setMinHeight(156);hero.setBackground(gradient(Color.rgb(65,105,82),Color.rgb(35,69,60),26));hero.setElevation(5);LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);h.setMargins(0,0,0,16);root.addView(hero,h);panel("🎮 یکی از بازی‌ها را انتخاب کن");addButton("🎲   منچ خانوادگی",()->ludoSetup());addButton("⭕   دوز دونفره",()->tic());addButton("♟   شطرنج",()->chessStart());addButton("📝   اسم‌فامیل",()->nameFamily());gap();panel("🌟 نسخه آزمایشی ۰٫۳  •  بازی آفلاین روی یک گوشی");}
+    void panel(String s){TextView t=text(s,15,cream);t.setMinHeight(52);t.setBackground(gradient(Color.WHITE,Color.rgb(237,240,247),16));t.setElevation(1);LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(-1,-2);p.setMargins(0,5,0,9);root.addView(t,p);}
+    void gameCard(LinearLayout parent,String icon,String name,String detail,int color,Runnable action){
+        LinearLayout c=new LinearLayout(this);c.setOrientation(1);c.setGravity(Gravity.CENTER);c.setPadding(8,12,8,12);c.setBackground(gradient(Color.WHITE,Color.rgb(237,240,247),20));c.setElevation(3);
+        TextView art=text(icon,34,color);art.setBackground(shape(Color.rgb(246,239,229),40));LinearLayout.LayoutParams ap=new LinearLayout.LayoutParams(76,76);ap.setMargins(0,2,0,8);c.addView(art,ap);
+        c.addView(text(name,17,Color.rgb(39,49,78)));TextView sub=text(detail,11,Color.rgb(105,112,130));c.addView(sub);
+        c.setOnClickListener(v->action.run());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(5,5,5,9);parent.addView(c,cp);
+    }
+    void home(){
+        base("خانواده سرگرم");
+        TextView hero=text("وقتشه دورهم بازی کنیم!\nچهار بازی ساده برای رقابت و خنده",19,Color.rgb(54,48,72));
+        hero.setMinHeight(126);hero.setBackground(gradient(Color.rgb(255,224,174),Color.rgb(255,196,145),22));hero.setElevation(2);
+        LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);h.setMargins(0,0,0,18);root.addView(hero,h);
+        TextView label=text("بازی‌ها",19,Color.rgb(39,49,78));label.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);root.addView(label);
+        LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);
+        gameCard(row1,"🎲","منچ","۲ تا ۴ نفر",Color.rgb(224,94,83),()->ludoSetup());
+        gameCard(row1,"⭕","دوز","۲ نفر",Color.rgb(78,133,190),()->tic());root.addView(row1);
+        LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);
+        gameCard(row2,"♟","شطرنج","۲ نفر",Color.rgb(79,142,111),()->chessStart());
+        gameCard(row2,"✍","اسم‌فامیل","دورهمی",Color.rgb(160,112,180),()->nameFamily());root.addView(row2);
+        gap();panel("🎨 طراحی تازه • تجربة آزمایشی آفلاین روی یک گوشی");
+    }
     void tic(){Arrays.fill(cells,0);ticTurn=1;ticOver=false;drawTic();}
     void drawTic(){base("بازی دوز");panel(ticOver?"بازی تمام شد":"نوبت: "+(ticTurn==1?"❌ بازیکن اول":"⭕ بازیکن دوم"));for(int r=0;r<3;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<3;c++){final int ix=r*3+c;Button b=btn(cells[ix]==0?" ":cells[ix]==1?"❌":"⭕",()->ticMove(ix));b.setTextSize(28);row.addView(b,new LinearLayout.LayoutParams(0,88,1));}root.addView(row);}addButton("شروع دوباره",()->tic());addButton("بازگشت به خانه",()->home());}
     void ticMove(int i){if(ticOver||cells[i]!=0)return;cells[i]=ticTurn;int[][] w={{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}};for(int[] a:w)if(cells[a[0]]!=0&&cells[a[0]]==cells[a[1]]&&cells[a[1]]==cells[a[2]]){ticOver=true;drawTic();panel("برنده: "+(ticTurn==1?"بازیکن اول ❌":"بازیکن دوم ⭕"));return;}if(!hasEmpty()){ticOver=true;drawTic();panel("بازی مساوی شد!");return;}ticTurn=3-ticTurn;drawTic();}
