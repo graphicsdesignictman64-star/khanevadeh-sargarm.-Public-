@@ -127,8 +127,10 @@ func _draw_ludo(size: Vector2) -> void:
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
-    board_3d.call("sync_pawns", pawn_steps, current_player, dice_value)
-    draw_texture_rect(board_viewport.get_texture(), board_rect, false)
+    # Draw a dependable board directly in the 2D canvas. This avoids an
+    # empty SubViewport texture hiding the entire game board on Android.
+    _draw_board_2d()
+    _draw_pawns()
     var die_y := board_rect.end.y + 24
     die_rect = Rect2(size.x * 0.5 - 48, die_y, 96, 96)
     _panel(die_rect.grow(4), Color("#365578"), 25)
@@ -137,6 +139,54 @@ func _draw_ludo(size: Vector2) -> void:
     var dice_hint := "برای انداختن تاس لمس کن" if dice_value == 0 else "مهره نورانی را انتخاب کن"
     _text(dice_hint, Rect2(12, die_y + 102, size.x - 24, 32), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     _text(notice, Rect2(14, size.y - 50, size.x - 28, 36), 18, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_board_2d() -> void:
+    _panel(board_rect.grow(5.0), Color("#704b35"), 18)
+    draw_rect(board_rect, Color("#ead4ad"), true)
+
+    # Four colored home quarters with inset ivory yards.
+    var yard_origins := [
+        Vector2i(0, 0), Vector2i(9, 0),
+        Vector2i(9, 9), Vector2i(0, 9)
+    ]
+    for player in range(4):
+        var origin := yard_origins[player]
+        var yard := Rect2(board_rect.position + Vector2(origin) * cell_size, Vector2.ONE * cell_size * 6.0)
+        draw_rect(yard, COLORS[player].darkened(0.12), true)
+        draw_rect(yard, Color("#3a2b27"), false, 2.0)
+        var inset := yard.grow(-cell_size * 0.78)
+        draw_rect(inset, Color("#fff1d9"), true)
+        draw_rect(inset, Color("#9c8060"), false, 2.0)
+
+    # The 52 perimeter squares.
+    for i in range(TRACK.size()):
+        var coord: Vector2i = TRACK[i]
+        var tile := _cell_rect(coord).grow(-1.0)
+        var tile_color := Color("#fffaf0")
+        for player in range(4):
+            if i == STARTS[player]:
+                tile_color = COLORS[player]
+        draw_rect(tile, tile_color, true)
+        draw_rect(tile, Color("#806e59"), false, 1.2)
+        if i in SAFE_CELLS:
+            draw_circle(tile.get_center(), cell_size * 0.105, Color("#d5a84f"))
+
+    # Colored home lanes leading into the center.
+    for player in range(4):
+        for coord in HOME_LANES[player]:
+            var lane_tile := _cell_rect(coord).grow(-1.0)
+            draw_rect(lane_tile, COLORS[player].lightened(0.10), true)
+            draw_rect(lane_tile, Color("#806e59"), false, 1.2)
+
+    # Four triangular center pieces.
+    _draw_center()
+
+    # Small decorative markers in each home yard.
+    for player in range(4):
+        var slots := _home_slot_positions(player)
+        for slot in slots:
+            draw_circle(slot, cell_size * 0.35, Color("#d6c3a5"))
+            draw_circle(slot, cell_size * 0.29, Color("#fff8e9"))
 
 func _draw_home_yard(player: int, grid: Rect2) -> void:
     var slots := _home_slot_positions(player)
