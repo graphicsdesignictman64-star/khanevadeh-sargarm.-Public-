@@ -6,7 +6,7 @@ const CREAM := Color("#fff4df")
 const GOLD := Color("#ffc96b")
 const COLORS := [Color("#f20d16"), Color("#1018ef"), Color("#079b12"), Color("#fff000")]
 const PLAYER_NAMES := ["قرمز", "آبی", "سبز", "زرد"]
-const SAFE_CELLS := [0, 8, 13, 21, 26, 34, 39, 47]
+const SAFE_CELLS := [0, 8, 10, 13, 21, 23, 26, 34, 36, 39, 47, 49]
 const TRACK := [
     Vector2i(6, 1), Vector2i(6, 2), Vector2i(6, 3), Vector2i(6, 4), Vector2i(6, 5),
     Vector2i(5, 6), Vector2i(4, 6), Vector2i(3, 6), Vector2i(2, 6), Vector2i(1, 6), Vector2i(0, 6),
@@ -374,17 +374,24 @@ func _capture_if_needed(player: int, pawn: int) -> void:
     var step: int = pawn_steps[player][pawn]
     if step < 0 or step >= 52:
         return
+    # The landing square is calculated with the same direction used to draw
+    # and move every pawn. Start squares are protected safe squares.
     var landing: int = (int(STARTS[player]) - step + 52) % 52
     if landing in SAFE_CELLS:
         return
+    var captured := 0
     for other in range(4):
         if other == player:
             continue
         for other_pawn in range(4):
             var other_step: int = pawn_steps[other][other_pawn]
-            if other_step >= 0 and other_step < 52 and (STARTS[other] + other_step) % 52 == landing:
-                pawn_steps[other][other_pawn] = -1
-                notice = "مهره حریف به خانه برگشت!"
+            if other_step >= 0 and other_step < 52:
+                var other_landing: int = (int(STARTS[other]) - other_step + 52) % 52
+                if other_landing == landing:
+                    pawn_steps[other][other_pawn] = -1
+                    captured += 1
+    if captured > 0:
+        notice = "مهره حریف به خانه خودش برگشت!"
 
 func _finish_turn(moved: bool, rolled_value: int) -> void:
     # A six grants another roll, even when it brings a pawn out of its yard.
