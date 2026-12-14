@@ -167,7 +167,7 @@ func _draw_pawns() -> void:
             if step == -1:
                 center = home_slots[pawn]
             elif step < 52:
-                var route_index: int = (int(STARTS[player]) + step) % 52
+                var route_index: int = (int(STARTS[player]) - step + 52) % 52
                 center = _grid_center(TRACK[route_index])
             elif step < 58:
                 center = _grid_center(HOME_LANES[player][step - 52])
@@ -175,12 +175,30 @@ func _draw_pawns() -> void:
                 center = board_rect.position + Vector2(7.5, 7.5) * cell_size
             var radius := cell_size * 0.34
             if player == current_player and dice_value > 0 and _is_movable(player, pawn):
-                draw_circle(center, radius * 1.38, Color(GOLD, 0.60))
-            draw_circle(center + Vector2(0, 3), radius * 1.06, Color("#182438", 0.42))
-            draw_circle(center, radius, Color(COLORS[player]).darkened(0.28))
-            draw_circle(center, radius * 0.86, COLORS[player])
-            draw_circle(center + Vector2(-radius * 0.25, -radius * 0.28), radius * 0.25, Color(1, 1, 1, 0.78))
-            draw_arc(center, radius * 0.91, 0, TAU, 32, Color("#fff8ec"), 2.4)
+                draw_circle(center, radius * 1.42, Color(GOLD, 0.58))
+            _draw_3d_pawn(center, radius, COLORS[player])
+
+func _draw_3d_pawn(center: Vector2, radius: float, color: Color) -> void:
+    # Layered ellipses and a tapered body create a raised, glossy game-piece look.
+    draw_ellipse(center + Vector2(0, radius * 0.78), Vector2(radius * 1.02, radius * 0.38), Color("#17130e", 0.48))
+    draw_ellipse(center + Vector2(0, radius * 0.42), Vector2(radius * 0.94, radius * 0.43), color.darkened(0.48))
+    var body := PackedVector2Array([
+        center + Vector2(-radius * 0.78, radius * 0.28),
+        center + Vector2(-radius * 0.62, -radius * 0.48),
+        center + Vector2(radius * 0.62, -radius * 0.48),
+        center + Vector2(radius * 0.78, radius * 0.28)
+    ])
+    draw_colored_polygon(body, color.darkened(0.22))
+    draw_ellipse(center + Vector2(0, -radius * 0.46), Vector2(radius * 0.63, radius * 0.40), color.lightened(0.16))
+    draw_arc(center + Vector2(0, -radius * 0.46), radius * 0.63, PI, TAU, 28, color.lightened(0.48), 2.0)
+    draw_line(center + Vector2(-radius * 0.48, -radius * 0.24), center + Vector2(-radius * 0.56, radius * 0.20), Color(1, 1, 1, 0.45), maxf(1.0, radius * 0.10), true)
+
+func draw_ellipse(center: Vector2, radii: Vector2, color: Color) -> void:
+    var points := PackedVector2Array()
+    for i in range(32):
+        var angle := TAU * float(i) / 32.0
+        points.append(center + Vector2(cos(angle) * radii.x, sin(angle) * radii.y))
+    draw_colored_polygon(points, color)
 
 func _draw_die(center: Vector2, scale: float, value: int) -> void:
     var side := 88.0 * scale
@@ -291,7 +309,7 @@ func _pawn_touched(point: Vector2) -> int:
         if step == -1:
             center = _home_slot_positions(current_player)[pawn]
         elif step < 52:
-            center = _grid_center(TRACK[(STARTS[current_player] + step) % 52])
+            center = _grid_center(TRACK[(STARTS[current_player] - step + 52) % 52])
         elif step < 58:
             center = _grid_center(HOME_LANES[current_player][step - 52])
         else:
