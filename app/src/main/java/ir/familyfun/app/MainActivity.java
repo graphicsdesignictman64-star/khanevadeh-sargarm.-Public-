@@ -10,6 +10,7 @@ import android.graphics.RectF;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
+import android.view.MotionEvent;
 import android.widget.*;
 import java.util.*;
 
@@ -61,24 +62,20 @@ public class MainActivity extends Activity {
     String[] ludoNames={"قرمز","سبز","آبی","زرد"};
     boolean ludoSafe(int track){return track==0||track==8||track==13||track==21||track==26||track==34||track==39||track==47;}
     void ludoDraw(String msg){
-        base("منچ خانوادگی");
-        panel(msg);
-        panel("نوبت "+ludoNames[current]+" • "+(ludoRolled?"عدد تاس: "+ludoDice:"تاس هنوز انداخته نشده"));
+        base("منچ خانوادگی");panel(msg);
+        panel("نوبت "+ludoNames[current]+" • "+(ludoRolled?"تاس: "+ludoDice:""));
         LudoBoard boardView=new LudoBoard(this);
-        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,340);bp.setMargins(0,4,0,8);root.addView(boardView,bp);
-        for(int p=0;p<players;p++){
-            String line=ludoNames[p]+"  ";
-            int done=0;for(int x:ludoPawn[p])if(x==58)done++;
-            line+="مهره‌های رسیده: "+done+"/4";
-            panel(line);
-        }
-        if(!ludoRolled)addButton("🎲 انداختن تاس",()->{ludoDice=random.nextInt(6)+1;ludoRolled=true;ludoDraw("عدد "+ludoDice+" آمد؛ یکی از مهره‌های روشن را انتخاب کن");});
-        else{
-            boolean any=false;
-            for(int i=0;i<4;i++){final int token=i;if(ludoCanMove(current,i,ludoDice)){any=true;String label="مهره "+(i+1)+"  •  "+ludoPositionText(ludoPawn[current][i])+"  ← حرکت "+ludoDice;addButton(label,()->ludoMove(token));}}
-            if(!any)addButton("هیچ مهره‌ای حرکت نمی‌کند؛ رد کردن نوبت",()->ludoFinishTurn(false));
-        }
-        addButton("بازگشت به خانه",()->home());
+        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(-1,380);bp.setMargins(0,4,0,8);root.addView(boardView,bp);
+        LinearLayout status=new LinearLayout(this);status.setOrientation(0);
+        for(int p=0;p<players;p++){int done=0;for(int x:ludoPawn[p])if(x==58)done++;
+            TextView badge=text(colors[p]+" "+done+"/4",13,Color.WHITE);badge.setBackground(shape(ludoColor[p],18));
+            LinearLayout.LayoutParams sp=new LinearLayout.LayoutParams(0,48,1);sp.setMargins(3,3,3,3);status.addView(badge,sp);}
+        root.addView(status);
+        if(!ludoRolled){DiceView dice=new DiceView(this);LinearLayout.LayoutParams dp=new LinearLayout.LayoutParams(132,104);dp.gravity=Gravity.CENTER;dp.setMargins(0,8,0,8);root.addView(dice,dp);
+            dice.setOnClickListener(v->{ludoDice=random.nextInt(6)+1;ludoRolled=true;ludoDraw("تاس را لمس کردی؛ حالا مهرهٔ خودت را روی صفحه لمس کن");});}
+        else{panel("مهرهٔ قابل حرکت خودت را مستقیماً روی صفحه لمس کن");boolean any=false;for(int i=0;i<4;i++)if(ludoCanMove(current,i,ludoDice))any=true;
+            if(!any)addButton("رد کردن نوبت",()->ludoFinishTurn(false));}
+        addButton("خانه",()->home());
     }
     String ludoPositionText(int pos){if(pos<0)return "در خانه";if(pos==58)return "رسیده به مقصد";if(pos>=52)return "مسیر پایانی "+(pos-51)+"/6";return "مسیر "+(pos+1)+"/52";}
     boolean ludoCanMove(int player,int token,int dice){
@@ -113,6 +110,18 @@ public class MainActivity extends Activity {
         ludoRolled=false;
         ludoDraw(captured?"💥 مهره حریف به خانه برگشت؛ نوبت "+ludoNames[current]:"نوبت "+ludoNames[current]+"؛ تاس را بینداز");
     }
+    class DiceView extends View{
+        Paint p=new Paint(3);
+        DiceView(android.content.Context c){super(c);}
+        @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight();
+            p.setColor(Color.WHITE);p.setStyle(Paint.Style.FILL);c.drawRoundRect(new RectF(5,5,w-5,h-5),22,22,p);
+            p.setColor(Color.rgb(58,75,119));p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3);c.drawRoundRect(new RectF(5,5,w-5,h-5),22,22,p);p.setStyle(Paint.Style.FILL);
+            float[][] d={{.28f,.28f},{.72f,.28f},{.28f,.5f},{.72f,.5f},{.28f,.72f},{.72f,.72f},{.5f,.5f}};
+            for(int i=0;i<7;i++){boolean show=ludoDice==0||ludoDice==6||ludoDice==5?true:ludoDice==1?i==6:ludoDice==2?i==0||i==5:ludoDice==3?i==0||i==6||i==5:ludoDice==4?i==0||i==1||i==4||i==5:false;
+                if(show){p.setColor(Color.rgb(220,75,70));c.drawCircle(w*d[i][0],h*d[i][1],7,p);}}
+            p.setColor(Color.rgb(58,75,119));p.setTextAlign(Paint.Align.CENTER);p.setTextSize(12);c.drawText(ludoDice==0?"برای تاس لمس کن":"عدد "+ludoDice,w/2,h-9,p);
+        }
+    }
     class LudoBoard extends View{
         Paint paint=new Paint(3);float cx,cy,ring;
         LudoBoard(android.content.Context c){super(c);setLayerType(View.LAYER_TYPE_SOFTWARE,null);}
@@ -135,6 +144,24 @@ public class MainActivity extends Activity {
             }
             circle(c,cx,cy,25,Color.rgb(52,65,105));paint.setColor(Color.WHITE);paint.setTextAlign(Paint.Align.CENTER);paint.setTextSize(15);paint.setTypeface(Typeface.DEFAULT_BOLD);c.drawText("منچ",cx,cy+5,paint);
         }
+        int[] tokenAt(float x,float y){
+            float size=Math.min(getWidth(),getHeight()),centerX=getWidth()/2f,centerY=getHeight()/2f,rr=size*.39f;
+            float best=Float.MAX_VALUE;int[] found=null;
+            if(!ludoRolled)return null;
+            for(int p=0;p<players;p++)if(p==current)for(int t=0;t<4;t++)if(ludoCanMove(p,t,ludoDice)){
+                int pos=ludoPawn[p][t];float px,py;
+                if(pos<0){double ha=-Math.PI/2+p*Math.PI/2;px=centerX+(float)Math.cos(ha)*rr*.72f+(t%2)*13-6;py=centerY+(float)Math.sin(ha)*rr*.72f+(t/2)*13-6;}
+                else if(pos<52){double pa=-Math.PI/2+(ludoStartIndex[p]+pos)*Math.PI*2/52;px=centerX+(float)Math.cos(pa)*rr;py=centerY+(float)Math.sin(pa)*rr;}
+                else{double ha=-Math.PI/2+p*Math.PI/2;float k=(58-pos)/7f;px=centerX+(float)Math.cos(ha)*rr*k*.72f;py=centerY+(float)Math.sin(ha)*rr*k*.72f;}
+                float d=(float)Math.hypot(x-px,y-py);if(d<Math.max(25,size*.08f)&&d<best){best=d;found=new int[]{p,t};}
+            }
+            return found;
+        }
+        @Override public boolean onTouchEvent(MotionEvent e){
+            if(e.getAction()==MotionEvent.ACTION_UP){int[] hit=tokenAt(e.getX(),e.getY());if(hit!=null){ludoMove(hit[1]);performClick();return true;}}
+            return true;
+        }
+        @Override public boolean performClick(){super.performClick();return true;}
     }
     void nameFamily(){String letter=letters[random.nextInt(letters.length)];base("اسم‌فامیل");panel("حرف این دور: "+letter);String[] labels={"اسم","فامیل","شهر","غذا","حیوان","اشیا"};EditText[] fields=new EditText[labels.length];for(int i=0;i<labels.length;i++){root.addView(text(labels[i],15,cream));EditText e=new EditText(this);e.setSingleLine(true);e.setTextColor(cream);e.setHintTextColor(Color.LTGRAY);e.setHint("با حرف "+letter+" بنویس");e.setBackground(shape(card,12));fields[i]=e;root.addView(e,new LinearLayout.LayoutParams(-1,52));}gap();addButton("پایان دور و امتیازدهی",()->{int count=0;for(EditText e:fields)if(e.getText().toString().trim().length()>0)count++;panel("پاسخ‌های ثبت‌شده: "+count+" از ۶ • هر پاسخ معتبر ۱۰ امتیاز");});addButton("حرف بعدی",()->nameFamily());addButton("بازگشت به خانه",()->home());}
     void chessStart(){String[] a={"rnbqkbnr","pppppppp","........","........","........","........","PPPPPPPP","RNBQKBNR"};for(int r=0;r<8;r++)for(int c=0;c<8;c++)board[r][c]=a[r].charAt(c);whiteTurn=true;selectedR=selectedC=-1;chessDraw("نوبت سفید");}
