@@ -37,9 +37,18 @@ jobs:
       - name: Align Java and Kotlin JVM targets
         run: |
           BUILD_FILE="extracted/khanevadeh-sargarm/app/build.gradle.kts"
-          sed -i 's/JavaVersion.VERSION_1_8/JavaVersion.VERSION_17/g; s/JavaVersion.VERSION_8/JavaVersion.VERSION_17/g' "$BUILD_FILE"
-          echo "Updated Java compile target:"
-          grep -nE 'sourceCompatibility|targetCompatibility|jvmTarget' "$BUILD_FILE" || true
+          cat >> "$BUILD_FILE" <<'GRADLE'
+
+          // Force Java and Kotlin bytecode to use the same JVM target.
+          tasks.withType<org.gradle.api.tasks.compile.JavaCompile>().configureEach {
+              sourceCompatibility = "17"
+              targetCompatibility = "17"
+          }
+          tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
+              kotlinOptions.jvmTarget = "17"
+          }
+          GRADLE
+          echo "Applied Java/Kotlin JVM 17 configuration."
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
