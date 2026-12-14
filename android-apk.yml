@@ -1,0 +1,68 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**/*.kt'
+      - '**/*.kts'
+      - '**/AndroidManifest.xml'
+      - '*.zip'
+      - '.github/workflows/android-apk.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Find or extract Android project
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! find . -maxdepth 4 -type f -name settings.gradle.kts -print -quit | grep -q .; then
+            ZIP_FILE="$(find . -maxdepth 3 -type f -name '*.zip' -print -quit)"
+            if [ -z "$ZIP_FILE" ]; then
+              echo 'No Android project (settings.gradle.kts) or ZIP archive found.' >&2
+              exit 1
+            fi
+            mkdir -p extracted-project
+            unzip -q "$ZIP_FILE" -d extracted-project
+          fi
+          PROJECT_DIR="$(dirname "$(find . -maxdepth 6 -type f -name settings.gradle.kts -print -quit)")"
+          if [ -z "$PROJECT_DIR" ] || [ ! -f "$PROJECT_DIR/app/build.gradle.kts" ]; then
+            echo 'Could not locate app/build.gradle.kts next to settings.gradle.kts.' >&2
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project located at: $PROJECT_DIR"
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build debug APK
+        working-directory: ${{ env.PROJECT_DIR }}
+        run: gradle --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-fun-debug-apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
