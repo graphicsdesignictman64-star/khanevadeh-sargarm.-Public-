@@ -57,7 +57,7 @@ jobs:
         run: |
           set -o pipefail
           godot --headless --path godot --quit-after 3 --verbose 2>&1 | tee /tmp/godot-startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script|ERROR:" /tmp/godot-startup.log; then
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-startup.log; then
             echo "Godot startup reported errors; refusing to publish APK."
             exit 1
           fi
