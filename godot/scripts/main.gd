@@ -4,7 +4,7 @@ const BG := Color("#101b30")
 const PANEL := Color("#1b2b46")
 const CREAM := Color("#fff4df")
 const GOLD := Color("#ffc96b")
-const COLORS := [Color("#ef626c"), Color("#5b9cff"), Color("#61c995"), Color("#f3c45f")]
+const COLORS := [Color("#f20d16"), Color("#1018ef"), Color("#079b12"), Color("#fff000")]
 const PLAYER_NAMES := ["قرمز", "آبی", "سبز", "زرد"]
 const SAFE_CELLS := [0, 8, 13, 21, 26, 34, 39, 47]
 const TRACK := [
@@ -18,12 +18,12 @@ const TRACK := [
     Vector2i(8, 5), Vector2i(8, 4), Vector2i(8, 3), Vector2i(8, 2), Vector2i(8, 1), Vector2i(8, 0),
     Vector2i(7, 0), Vector2i(6, 0)
 ]
-const STARTS := [0, 13, 26, 39]
+const STARTS := [9, 48, 35, 22]
 const HOME_LANES := [
     [Vector2i(1, 7), Vector2i(2, 7), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7), Vector2i(6, 7)],
     [Vector2i(7, 1), Vector2i(7, 2), Vector2i(7, 3), Vector2i(7, 4), Vector2i(7, 5), Vector2i(7, 6)],
-    [Vector2i(7, 13), Vector2i(7, 12), Vector2i(7, 11), Vector2i(7, 10), Vector2i(7, 9), Vector2i(7, 8)],
-    [Vector2i(13, 7), Vector2i(12, 7), Vector2i(11, 7), Vector2i(10, 7), Vector2i(9, 7), Vector2i(8, 7)]
+    [Vector2i(13, 7), Vector2i(12, 7), Vector2i(11, 7), Vector2i(10, 7), Vector2i(9, 7), Vector2i(8, 7)],
+    [Vector2i(7, 13), Vector2i(7, 12), Vector2i(7, 11), Vector2i(7, 10), Vector2i(7, 9), Vector2i(7, 8)]
 ]
 
 var screen := "home"
@@ -94,12 +94,22 @@ func _draw_ludo(size: Vector2) -> void:
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
     _panel(board_rect.grow(5), Color("#263d5b"), 24)
-    _panel(board_rect, Color("#f4ead8"), 20)
+    _panel(board_rect, Color("#dfbd8d"), 2)
 
     _draw_home_yard(0, Rect2(1, 1, 5, 5))
     _draw_home_yard(1, Rect2(9, 1, 5, 5))
-    _draw_home_yard(2, Rect2(1, 9, 5, 5))
-    _draw_home_yard(3, Rect2(9, 9, 5, 5))
+    _draw_home_yard(2, Rect2(9, 9, 5, 5))
+    _draw_home_yard(3, Rect2(1, 9, 5, 5))
+
+    # Classic linked circles with dark connecting paths.
+    for i in range(TRACK.size()):
+        var a := _grid_center(TRACK[i])
+        var b := _grid_center(TRACK[(i + 1) % TRACK.size()])
+        draw_line(a, b, Color("#17130e"), cell_size * 0.075, true)
+    for lane in HOME_LANES:
+        for i in range(lane.size() - 1):
+            draw_line(_grid_center(lane[i]), _grid_center(lane[i + 1]), Color("#17130e"), cell_size * 0.075, true)
+        draw_line(_grid_center(lane[lane.size() - 1]), board_rect.position + Vector2(7.5, 7.5) * cell_size, Color("#17130e"), cell_size * 0.075, true)
 
     for coord in TRACK:
         _cell(coord, Color("#fffdf7"))
@@ -123,24 +133,17 @@ func _draw_ludo(size: Vector2) -> void:
     _text(notice, Rect2(14, size.y - 46, size.x - 28, 30), 15, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_home_yard(player: int, grid: Rect2) -> void:
-    var origin := board_rect.position + Vector2(grid.position.x, grid.position.y) * cell_size
-    var rect := Rect2(origin, grid.size * cell_size)
-    _panel(rect, COLORS[player], 12)
-    var inner := rect.grow(-cell_size * 0.72)
-    _panel(inner, Color("#fff8ec"), 12)
     var slots := _home_slot_positions(player)
     for slot in slots:
-        draw_circle(slot + Vector2(0, 2), cell_size * 0.34, Color("#263247", 0.28))
-        draw_circle(slot, cell_size * 0.31, Color(COLORS[player]).darkened(0.22))
-        draw_circle(slot, cell_size * 0.23, Color("#fff8ec"))
-        draw_circle(slot + Vector2(-cell_size * 0.055, -cell_size * 0.06), cell_size * 0.055, Color(1, 1, 1, 0.75))
+        draw_circle(slot + Vector2(0, 2), cell_size * 0.36, Color("#17130e"))
+        draw_circle(slot, cell_size * 0.32, COLORS[player])
 
 func _home_slot_positions(player: int) -> Array:
     var centers := [
-        [Vector2(2.4, 2.4), Vector2(4.6, 2.4), Vector2(2.4, 4.6), Vector2(4.6, 4.6)],
-        [Vector2(10.4, 2.4), Vector2(12.6, 2.4), Vector2(10.4, 4.6), Vector2(12.6, 4.6)],
-        [Vector2(2.4, 10.4), Vector2(4.6, 10.4), Vector2(2.4, 12.6), Vector2(4.6, 12.6)],
-        [Vector2(10.4, 10.4), Vector2(12.6, 10.4), Vector2(10.4, 12.6), Vector2(12.6, 12.6)]
+        [Vector2(1.7, 1.7), Vector2(3.1, 1.7), Vector2(1.7, 3.1), Vector2(3.1, 3.1)],
+        [Vector2(11.9, 1.7), Vector2(13.3, 1.7), Vector2(11.9, 3.1), Vector2(13.3, 3.1)],
+        [Vector2(11.9, 11.9), Vector2(13.3, 11.9), Vector2(11.9, 13.3), Vector2(13.3, 13.3)],
+        [Vector2(1.7, 11.9), Vector2(3.1, 11.9), Vector2(1.7, 13.3), Vector2(3.1, 13.3)]
     ]
     var result: Array = []
     for p in centers[player]:
@@ -197,9 +200,10 @@ func _draw_die(center: Vector2, scale: float, value: int) -> void:
         draw_circle(center + spot * side, 5.8 * scale, Color("#263b59"))
 
 func _cell(coord: Vector2i, color: Color) -> void:
-    var rect := _cell_rect(coord).grow(-1.0)
-    draw_rect(rect, color)
-    draw_rect(rect, Color("#d6cbb9"), false, 1.0)
+    var center := _grid_center(coord)
+    var radius := cell_size * 0.36
+    draw_circle(center, radius + 1.4, Color("#17130e"))
+    draw_circle(center, radius, color)
 
 func _cell_rect(coord: Vector2i) -> Rect2:
     return Rect2(board_rect.position + Vector2(coord) * cell_size, Vector2.ONE * cell_size)
