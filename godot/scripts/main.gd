@@ -37,6 +37,8 @@ var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
 var sfx_player: AudioStreamPlayer
+var board_viewport: SubViewport
+var board_3d: Node3D
 
 func _ready() -> void:
     randomize()
@@ -48,6 +50,16 @@ func _ready() -> void:
     sfx_player.volume_db = -7.0
     add_child(sfx_player)
     sfx_player.play()
+    board_viewport = SubViewport.new()
+    board_viewport.name = "Game3DViewport"
+    board_viewport.size = Vector2i(720, 720)
+    board_viewport.transparent_bg = false
+    board_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+    board_viewport.own_world_3d = true
+    add_child(board_viewport)
+    var board_scene: PackedScene = load("res://scenes/board_3d.tscn")
+    board_3d = board_scene.instantiate()
+    board_viewport.add_child(board_3d)
     _new_game()
     queue_redraw()
 
@@ -118,17 +130,15 @@ func _draw_ludo(size: Vector2) -> void:
     var board_size := minf(size.x - 32.0, size.y * 0.56)
     board_rect = Rect2((size.x - board_size) * 0.5, 125, board_size, board_size)
     cell_size = board_size / 15.0
-    # Draw a dependable board directly in the 2D canvas. This avoids an
-    # empty SubViewport texture hiding the entire game board on Android.
-    _draw_board_2d()
-    _draw_pawns()
+    # The Ludo play surface is rendered by the reusable real 3D stage.
+    if board_viewport != null and board_3d != null:
+        board_3d.sync_pawns(pawn_steps, current_player, dice_value)
+        draw_texture_rect(board_viewport.get_texture(), board_rect, false)
     var die_y := board_rect.end.y + 24
-    die_rect = Rect2(size.x * 0.5 - 48, die_y, 96, 96)
-    _panel(die_rect.grow(4), Color("#365578"), 25)
-    _panel(die_rect, Color("#243b5b"), 22)
-    _draw_die(die_rect.get_center(), 0.82, dice_value)
-    var dice_hint := "برای انداختن تاس لمس کن" if dice_value == 0 else "مهره نورانی را انتخاب کن"
-    _text(dice_hint, Rect2(12, die_y + 102, size.x - 24, 32), 20, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    die_rect = Rect2(size.x * 0.5 - 72, die_y, 144, 82)
+    var dice_hint := "برای انداختن تاس سه‌بعدی لمس کن" if dice_value == 0 else "مهره برجسته و نورانی را انتخاب کن"
+    _panel(die_rect, Color("#243b5b"), 20)
+    _text(dice_hint, die_rect.grow(-5), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     _text(notice, Rect2(14, size.y - 50, size.x - 28, 36), 18, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_board_2d() -> void:
@@ -339,7 +349,14 @@ func _input(event: InputEvent) -> void:
             if dice_value == 0:
                 _roll_dice()
             return
-        if dice_value > 0 and board_rect.has_point(point):
+        if board_rect.has_point(point):
+            var local_point := point - board_rect.position
+            var board_center := board_rect.size * 0.5
+            if dice_value == 0 and local_point.distance_to(board_center) < cell_size * 1.15:
+                _roll_dice()
+                return
+            if dice_value <= 0:
+                return
             var pawn := _pawn_touched(point)
             if pawn >= 0:
                 _move_pawn(current_player, pawn)
@@ -371,11 +388,15 @@ func _pawn_touched(point: Vector2) -> int:
 
 func _roll_dice() -> void:
     rolling = true
+    if board_3d != null:
+        board_3d.animate_dice_roll()
     for i in range(9):
         dice_value = randi_range(1, 6)
         queue_redraw()
         await get_tree().create_timer(0.055).timeout
     dice_value = randi_range(1, 6)
+    if board_3d != null:
+        board_3d.set_dice_value(dice_value)
     _play_sfx(470.0 + float(dice_value) * 65.0, 0.16)
     rolling = false
     notice = "عدد " + str(dice_value) + " آمد؛ مهره روشن را لمس کن"
