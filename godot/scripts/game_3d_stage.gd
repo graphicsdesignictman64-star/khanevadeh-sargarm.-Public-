@@ -2,7 +2,7 @@ extends Node3D
 ## Shared 3D foundation for every game added to Family Fun.
 ## Game scenes inherit this script and add their own board, pieces and props.
 
-@export var camera_size: float = 16.0
+@export var camera_size: float = 19.2
 @export var camera_position: Vector3 = Vector3(0, 30, 6)
 @export var ambient_color: Color = Color("#b9cce5")
 @export var background_color: Color = Color("#101b30")
@@ -26,7 +26,7 @@ func _ready() -> void:
     game_camera.size = camera_size
     game_camera.position = camera_position
     add_child(game_camera)
-    game_camera.look_at_from_position(game_camera.position, Vector3.ZERO, Vector3.UP)
+    game_camera.look_at_from_position(game_camera.position, Vector3.ZERO, Vector3(0, 0, -1))
     game_camera.current = true
 
     var key_light := DirectionalLight3D.new()
