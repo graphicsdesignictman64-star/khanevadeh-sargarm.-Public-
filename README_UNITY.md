@@ -11,11 +11,13 @@ A separate Unity implementation branch for the offline Persian party-game app.
 - Tic-tac-toe: playable two-player local game.
 - Word guessing: local Persian prompts and hints.
 - Party challenge wheel: random offline prompts.
+- Memory match: 16 shuffled cards, 8 pairs, mismatch reveal and local completion tracking.
 - Ludo, chess and Name & Family are represented in the home UI; their complete Unity game logic is not implemented yet.
 
 ## Open/build
 1. Open this folder with Unity 2022.3 LTS and Android Build Support (SDK/NDK + OpenJDK).
-2. Open the menu **Shabneshin > Build Android APK**. The editor script creates a bootstrap scene and builds `Build/Shabneshin.apk`.
-3. Configure signing credentials in Unity before a Play Store / Cafe Bazaar release.
+2. Choose **Shabneshin > Prepare Scene** to create/open the starter scene, then press Play to test.
+3. Choose **Shabneshin > Build Android APK** to build `Build/Shabneshin.apk`.
+4. Configure signing credentials in Unity before a Play Store / Cafe Bazaar release.
 
 This repository contains source, not a prebuilt APK. A licensed Unity Editor installation is required to produce and test the Android build.
