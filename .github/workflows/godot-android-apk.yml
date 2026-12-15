@@ -50,6 +50,10 @@ jobs:
           version: 4.3.0
           use-dotnet: false
           include-templates: true
+      - name: Download Persian display font
+        run: |
+          mkdir -p godot/fonts
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
       - name: Import project
         run: godot --headless --editor --path godot --quit
       - name: Validate game startup
