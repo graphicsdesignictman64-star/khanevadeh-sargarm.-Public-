@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.EventSystems;
@@ -37,6 +38,8 @@ public class ShabneshinApp : MonoBehaviour
     int chessSelectedRow=-1, chessSelectedCol=-1;
     Text chessStatus;
     bool chessFinished;
+    int chessHalfmoveClock;
+    Dictionary<string,int> chessRepetitions = new Dictionary<string,int>();
     int epRow=-1, epCol=-1;
     bool whiteKingMoved, blackKingMoved, whiteLeftRookMoved, whiteRightRookMoved, blackLeftRookMoved, blackRightRookMoved;
     static readonly int[,] LudoTrack = {
@@ -221,6 +224,7 @@ public class ShabneshinApp : MonoBehaviour
         chessWhiteTurn=true;chessSelectedRow=-1;chessSelectedCol=-1;chessFinished=false;
         epRow=-1;epCol=-1;
         whiteKingMoved=blackKingMoved=whiteLeftRookMoved=whiteRightRookMoved=blackLeftRookMoved=blackRightRookMoved=false;
+        chessHalfmoveClock=0;chessRepetitions.Clear();RecordChessPosition();
         DrawChess();
     }
     bool ChessWhite(char piece){return char.IsUpper(piece);}
@@ -285,8 +289,11 @@ public class ShabneshinApp : MonoBehaviour
         if(!ChessMoveValid(sr,sc,row,col,moving))return;
         bool white=ChessWhite(moving);
         bool castle=char.ToLower(moving)=='k'&&Math.Abs(col-sc)==2;
-        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol)
-            chess[sr,col]='\0';
+        bool enPassantCapture=char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol;
+        bool pawnMove=char.ToLower(moving)=='p';
+        bool capture=target!='\\0'||enPassantCapture;
+        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol)
+            chess[sr,col]='\\0';
         if(castle)
         {
             int rookFrom=col>sc?7:0,rookTo=col>sc?col-1:col+1;
@@ -306,6 +313,7 @@ public class ShabneshinApp : MonoBehaviour
         if(char.ToLower(moving)=='p'&&Math.Abs(row-sr)==2){epRow=(row+sr)/2;epCol=col;}
         chess[row,col]=moving;chess[sr,sc]='\0';
         if(char.ToLower(moving)=='p'&&(row==0||row==7))chess[row,col]=white?'Q':'q';
+        chessHalfmoveClock=(pawnMove||capture)?0:chessHalfmoveClock+1;
         chessSelectedRow=-1;chessSelectedCol=-1;
         chessWhiteTurn=!chessWhiteTurn;
         bool check=ChessInCheck(chessWhiteTurn);
@@ -316,6 +324,15 @@ public class ShabneshinApp : MonoBehaviour
             DrawChess();
             Txt(check?"🏆 کیش‌ومات! برنده: "+(white?"سفید":"سیاه"):"🤝 پات! بازی مساوی شد.",32,Gold,page);
             return;
+        }
+        RecordChessPosition();
+        string drawReason="";
+        if(chessHalfmoveClock>=100)drawReason="🤝 مساوی با قانون ۵۰ حرکت.";
+        else if(chessRepetitions[ChessPositionKey()]>=3)drawReason="🤝 مساوی با تکرار سه‌بارهٔ وضعیت.";
+        else if(ChessInsufficientMaterial())drawReason="🤝 مساوی؛ مهرهٔ کافی برای مات وجود ندارد.";
+        if(drawReason!="")
+        {
+            chessFinished=true;Count();DrawChess();Txt(drawReason,30,Gold,page);return;
         }
         DrawChess();
     }
@@ -414,6 +431,46 @@ public class ShabneshinApp : MonoBehaviour
                 if(ChessMoveValid(r,c,tr,tc,p))return true;
         }
         return false;
+    }
+
+
+    string ChessPositionKey()
+    {
+        string key="";
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)key+=chess[r,c]=='\\0'?'.':chess[r,c];
+        key+=chessWhiteTurn?'w':'b';
+        key+=whiteKingMoved?'1':'0';key+=blackKingMoved?'1':'0';
+        key+=whiteLeftRookMoved?'1':'0';key+=whiteRightRookMoved?'1':'0';
+        key+=blackLeftRookMoved?'1':'0';key+=blackRightRookMoved?'1':'0';
+        key+=epRow.ToString()+","+epCol.ToString();
+        return key;
+    }
+    void RecordChessPosition()
+    {
+        string key=ChessPositionKey();
+        if(!chessRepetitions.ContainsKey(key))chessRepetitions[key]=0;
+        chessRepetitions[key]++;
+    }
+    bool ChessInsufficientMaterial()
+    {
+        int bishops=0,knights=0,other=0;
+        int bishopColor=-1;bool sameBishopColor=true;
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)
+        {
+            char p=chess[r,c];if(p=='\\0'||char.ToLower(p)=='k')continue;
+            char kind=char.ToLower(p);
+            if(kind=='b')
+            {
+                bishops++;int color=(r+c)%2;
+                if(bishopColor<0)bishopColor=color;else if(bishopColor!=color)sameBishopColor=false;
+            }
+            else if(kind=='n')knights++;
+            else other++;
+        }
+        if(other>0)return false;
+        int minors=bishops+knights;
+        if(minors<=1)return true;
+        return knights==0&&sameBishopColor;
     }
 
     void LudoStart()
