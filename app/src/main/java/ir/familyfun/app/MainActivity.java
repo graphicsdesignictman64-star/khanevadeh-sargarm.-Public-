@@ -37,7 +37,7 @@ public class MainActivity extends Activity {
         c.setOnClickListener(v->action.run());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(5,5,5,9);parent.addView(c,cp);
     }
     void home(){
-        base("خانواده سرگرم");
+        base("شب‌نشین");
         TextView hero=text("وقتشه دورهم بازی کنیم!\nچهار بازی ساده برای رقابت و خنده",19,Color.rgb(54,48,72));
         hero.setMinHeight(142);hero.setLineSpacing(7,1.1f);hero.setBackground(gradient(Color.rgb(255,224,174),Color.rgb(255,196,145),22));hero.setElevation(2);
         LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);h.setMargins(0,0,0,18);root.addView(hero,h);
