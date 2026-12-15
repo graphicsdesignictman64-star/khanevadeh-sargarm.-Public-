@@ -16,6 +16,13 @@ public class ShabneshinApp : MonoBehaviour
     bool finished;
     string answer, hint;
     Text feedback;
+    int[] memoryDeck = new int[16];
+    bool[] memoryMatched = new bool[16];
+    bool[] memoryOpen = new bool[16];
+    int memoryFirst = -1, memoryPairs;
+    bool memoryBusy;
+    Text memoryStatus;
+    readonly string[] memoryIcons = { "🍉", "🌙", "⭐", "🎁", "❤️", "🍒", "🎈", "☀️" };
     readonly string[] words={"انار","هندوانه","شمع","برف","کتاب","آجیل"};
     readonly string[] hints={"میوه‌ای سرخ و دانه‌دانه","سبز از بیرون، سرخ از درون","روشنایی کوچک شب‌های بلند","دانه‌های سفید زمستان","با ورق زدنش سفر می‌کنی","خوراکی محبوب دورهمی"};
     readonly string[] dares={"یک خاطره خنده‌دار تعریف کن!","با صدای گوینده اخبار حرف بزن!","سه میوه با حرف «ا» نام ببر.","۱۰ ثانیه بدون خندیدن دوام بیار!","یک شعر کوتاه بخون.","از نفر کناری یک تعریف قشنگ بکن."};
@@ -79,6 +86,7 @@ public class ShabneshinApp : MonoBehaviour
         Section("چالش‌های سریع");
         GameCard("search","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
         GameCard("wheel","گردونه خنده","جرئت‌های بامزه",new Color32(203,105,145,255),WheelStart);
+        GameCard("memory","حافظه تصویری","جفت‌های یکسان را پیدا کن",new Color32(91,177,170,255),MemoryStart);
         Txt("نسخه آزمایشی Unity • همه‌چیز روی همین دستگاه",20,Muted,page);
     }
     void Coming(string name){Clear();Hero(name,"در حال آماده‌سازی");Txt("🎨",100,Gold,page);Txt("گرافیک و مراحل این بازی در نسخه بعدی اضافه می‌شوند.",27,Cream,page);Back();}
@@ -104,13 +112,86 @@ public class ShabneshinApp : MonoBehaviour
         Clear();Hero("حدس کلمه  🔎","از روی سرنخ، کلمه را پیدا کن");
         var h=Box("Hint",new Color32(68,78,120,255),160);Txt("💡  "+hint,33,Cream,h.transform);
         var inputGo=new GameObject("Answer",typeof(Image),typeof(InputField),typeof(LayoutElement));inputGo.transform.SetParent(page,false);inputGo.GetComponent<Image>().color=Cream;inputGo.GetComponent<LayoutElement>().preferredHeight=100;
-        var inputText=Txt("",32,Ink,inputGo.transform);var input=inputGo.GetComponent<InputField>();input.textComponent=inputText;input.targetGraphic=inputGo.GetComponent<Image>();input.placeholder=Txt("جوابت را بنویس…",25,Muted,inputGo.transform);
+        var inputText=Txt("",32,Ink,inputGo.transform);
+        inputText.rectTransform.anchorMin=Vector2.zero;inputText.rectTransform.anchorMax=Vector2.one;inputText.rectTransform.offsetMin=new Vector2(18,8);inputText.rectTransform.offsetMax=new Vector2(-18,-8);
+        var input=inputGo.GetComponent<InputField>();input.textComponent=inputText;input.targetGraphic=inputGo.GetComponent<Image>();
+        var placeholder=Txt("جوابت را بنویس…",25,Muted,inputGo.transform);
+        placeholder.rectTransform.anchorMin=Vector2.zero;placeholder.rectTransform.anchorMax=Vector2.one;placeholder.rectTransform.offsetMin=new Vector2(18,8);placeholder.rectTransform.offsetMax=new Vector2(-18,-8);
+        input.placeholder=placeholder;
         feedback=Txt("سه فرصت داری!",27,Gold,page);Action("بررسی جواب  ✓",()=>CheckWord(input),new Color32(78,145,120,255));Action("کلمه بعدی  ➜",WordStart,new Color32(82,98,155,255));Back();
     }
     void CheckWord(InputField input){
         tries++;if(input.text.Trim()==answer){feedback.text="🎉 آفرین! جواب درست بود: "+answer;Count();}
         else if(tries>=3)feedback.text="جواب: "+answer+" بود!";else feedback.text="فرصت باقی‌مانده: "+(3-tries);
     }
+
+    void MemoryStart()
+    {
+        int[] deck=new int[16];
+        for(int i=0;i<16;i++)deck[i]=i/2;
+        for(int i=15;i>0;i--){int j=UnityEngine.Random.Range(0,i+1);int tmp=deck[i];deck[i]=deck[j];deck[j]=tmp;}
+        Array.Copy(deck,memoryDeck,16);
+        Array.Clear(memoryMatched,0,16);Array.Clear(memoryOpen,0,16);
+        memoryFirst=-1;memoryPairs=0;memoryBusy=false;
+        DrawMemory();
+    }
+    void DrawMemory()
+    {
+        Clear();Hero("حافظه تصویری  ✦","۸ جفت را پیدا کن؛ کارت‌ها را به خاطر بسپار!");
+        memoryStatus=Txt("جفت‌های پیدا شده: "+memoryPairs+" / 8",28,Gold,page);
+        var board=Box("Memory Board",new Color32(48,54,92,255),760);
+        var grid=board.AddComponent<GridLayoutGroup>();
+        grid.padding=new RectOffset(16,16,16,16);grid.spacing=new Vector2(12,12);
+        grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=4;
+        grid.cellSize=new Vector2(222,174);grid.childAlignment=TextAnchor.MiddleCenter;
+        for(int i=0;i<16;i++)
+        {
+            int index=i;
+            var tile=new GameObject("Memory Tile "+i,typeof(Image),typeof(Button),typeof(LayoutElement));
+            tile.transform.SetParent(board.transform,false);
+            var image=tile.GetComponent<Image>();
+            image.color=memoryMatched[i]?new Color32(57,119,105,255):memoryOpen[i]?new Color32(90,99,151,255):new Color32(74,82,130,255);
+            tile.GetComponent<LayoutElement>().preferredHeight=174;
+            if(memoryMatched[i]||memoryOpen[i])
+                Txt(memoryIcons[memoryDeck[i]],58,Color.white,tile.transform);
+            else
+            {
+                var icon=new GameObject("Card Mark",typeof(RectTransform),typeof(MiniIcon));
+                icon.transform.SetParent(tile.transform,false);Stretch(icon.GetComponent<RectTransform>());
+                icon.GetComponent<MiniIcon>().kind="memory";icon.GetComponent<MiniIcon>().color=Gold;
+            }
+            var button=tile.GetComponent<Button>();button.targetGraphic=image;
+            button.interactable=!memoryMatched[i]&&!memoryOpen[i]&&!memoryBusy;
+            button.onClick.AddListener(()=>MemoryFlip(index));
+        }
+        if(memoryPairs==8)Txt("🏆 عالی بود! همه جفت‌ها پیدا شدند.",30,Gold,page);
+        Action("⟲   بازی دوباره",MemoryStart,new Color32(80,94,149,255));Back();
+    }
+    void MemoryFlip(int index)
+    {
+        if(memoryBusy||memoryMatched[index]||memoryOpen[index])return;
+        memoryOpen[index]=true;
+        if(memoryFirst<0){memoryFirst=index;DrawMemory();return;}
+        int first=memoryFirst;memoryFirst=-1;
+        if(memoryDeck[first]==memoryDeck[index])
+        {
+            memoryMatched[first]=true;memoryMatched[index]=true;memoryPairs++;
+            if(memoryPairs==8)Count();
+            DrawMemory();
+        }
+        else
+        {
+            memoryBusy=true;DrawMemory();
+            StartCoroutine(HideMemoryPair(first,index));
+        }
+    }
+    System.Collections.IEnumerator HideMemoryPair(int first,int second)
+    {
+        yield return new WaitForSeconds(.85f);
+        memoryOpen[first]=false;memoryOpen[second]=false;memoryBusy=false;
+        DrawMemory();
+    }
+
     void WheelStart(){
         Clear();Hero("گردونه خنده  🎡","نوبت را به شانس بسپار!");
         var panel=Box("Challenge",new Color32(82,62,120,255),300);var result=Txt("✨\nآماده‌ای؟",42,Gold,panel.transform);
@@ -161,6 +242,11 @@ public class MiniIcon : Graphic
             Bar(vh,P(-20,-23),P(22,19),15*k,ink);Bar(vh,P(22,19),P(31,28),15*k,ink);Bar(vh,P(-28,-31),P(-20,-23),15*k,ink);
         }else if(kind=="search"){
             Circle(vh,P(-7,8),25*k,ink,true,17*k);Bar(vh,P(12,-12),P(34,-34),9*k,ink);
+        }else if(kind=="memory"){
+            Quad(vh,P(-31,-31),P(-5,-31),P(-5,-5),P(-31,-5),ink);
+            Quad(vh,P(5,-31),P(31,-31),P(31,-5),P(5,-5),ink);
+            Quad(vh,P(-31,5),P(-5,5),P(-5,31),P(-31,31),ink);
+            Quad(vh,P(5,5),P(31,5),P(31,31),P(5,31),ink);
         }else if(kind=="wheel"){
             Circle(vh,P(0,0),36*k,ink,true,29*k);Circle(vh,P(0,0),7*k,ink);
             for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Bar(vh,P(Mathf.Cos(a)*9,Mathf.Sin(a)*9),P(Mathf.Cos(a)*28,Mathf.Sin(a)*28),3*k,ink);}
