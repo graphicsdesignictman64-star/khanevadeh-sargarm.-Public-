@@ -205,6 +205,10 @@ func _net_publish_state() -> void:
         "blockades_enabled": blockades_enabled,
         "capture_bonus_enabled": capture_bonus_enabled,
         "dice_value": dice_value,
+        "entry_roll_available": entry_roll_available,
+        "six_choice_pending": six_choice_pending,
+        "entering_pawn": entering_pawn,
+        "bonus_move_pawn": bonus_move_pawn,
         "pawn_steps": pawn_steps.duplicate(true),
         "notice": notice,
         "tic_size": tic_size,
@@ -224,7 +228,7 @@ func _net_publish_state() -> void:
     NetworkManager.send_game_state(state)
 
 func _net_apply_state(state: Dictionary) -> void:
-    for key in ["screen", "current_player", "player_count", "blockades_enabled", "capture_bonus_enabled", "dice_value", "notice", "tic_size", "tic_turn", "tic_winner", "chess_white_turn", "chess_status", "sf_letter", "sf_player_index", "sf_players"]:
+    for key in ["screen", "current_player", "player_count", "blockades_enabled", "capture_bonus_enabled", "dice_value", "entry_roll_available", "six_choice_pending", "entering_pawn", "bonus_move_pawn", "notice", "tic_size", "tic_turn", "tic_winner", "chess_white_turn", "chess_status", "sf_letter", "sf_player_index", "sf_players"]:
         if state.has(key):
             set(key, state[key])
     for key in ["pawn_steps", "tic_cells", "tic_winning_cells", "chess_board", "sf_answers", "sf_scores"]:
