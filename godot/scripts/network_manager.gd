@@ -5,6 +5,8 @@ signal peer_joined(peer_id: int)
 signal peer_left(peer_id: int)
 signal game_state_received(state: Dictionary)
 signal rooms_updated(rooms: Array)
+signal lobby_updated(lobby: Dictionary)
+signal sf_submissions_ready(answers: Array)
 
 const DEFAULT_PORT := 24567
 const DISCOVERY_PORT := 24568
@@ -21,6 +23,13 @@ var probe_socket: PacketPeerUDP
 var discovered_rooms: Array = []
 var discovery_elapsed := 0.0
 var discovery_active := false
+var local_player_name := "بازیکن"
+var selected_game := ""
+var player_order: Array[int] = []
+var player_profiles: Dictionary = {}
+var selected_colors: Dictionary = {}
+var color_turn_index := 0
+var sf_submissions: Dictionary = {}
 
 func _ready() -> void:
     multiplayer.peer_connected.connect(_on_peer_connected)
@@ -69,6 +78,13 @@ func host_room(port: int = DEFAULT_PORT) -> Error:
         return error
     multiplayer.multiplayer_peer = peer
     room_open = true
+    local_player_name = _load_player_name()
+    player_order = [1]
+    player_profiles = {1: {"name": local_player_name}}
+    selected_colors.clear()
+    selected_game = ""
+    color_turn_index = 0
+    sf_submissions.clear()
     discovery_socket = PacketPeerUDP.new()
     var discovery_error := discovery_socket.bind(DISCOVERY_PORT, "*")
     if discovery_error != OK:
@@ -176,8 +192,14 @@ func _relay_state(state: Dictionary) -> void:
 func _on_peer_connected(id: int) -> void:
     peer_joined.emit(id)
     _set_status("بازیکن " + str(id) + " متصل شد")
-    if multiplayer.is_server() and not last_state.is_empty():
-        _send_initial_state.rpc_id(id, last_state)
+    if multiplayer.is_server():
+        if not player_order.has(id):
+            player_order.append(id)
+        if not player_profiles.has(id):
+            player_profiles[id] = {"name":"بازیکن " + str(player_order.size())}
+        _broadcast_lobby()
+        if not last_state.is_empty():
+            _send_initial_state.rpc_id(id, last_state)
 
 @rpc("authority", "call_remote", "reliable")
 func _send_initial_state(state: Dictionary) -> void:
@@ -186,11 +208,20 @@ func _send_initial_state(state: Dictionary) -> void:
 
 func _on_peer_disconnected(id: int) -> void:
     peer_left.emit(id)
+    player_profiles.erase(id)
+    selected_colors.erase(id)
+    player_order.erase(id)
+    sf_submissions.erase(id)
+    if multiplayer.is_server():
+        color_turn_index = mini(color_turn_index, player_order.size())
+        _broadcast_lobby()
     _set_status("بازیکن " + str(id) + " خارج شد")
 
 func _on_connected() -> void:
     stop_discovery()
     _set_status("به اتاق متصل شدی")
+    local_player_name = _load_player_name()
+    _register_player.rpc_id(1, local_player_name)
 
 func _on_connection_failed() -> void:
     close_room()
@@ -203,3 +234,118 @@ func _on_server_disconnected() -> void:
 func _set_status(message: String) -> void:
     connection_status = message
     status_changed.emit(message)
+
+func _load_player_name() -> String:
+    var config := ConfigFile.new()
+    if config.load("user://player.cfg") == OK:
+        var saved := str(config.get_value("profile", "name", ""))
+        if not saved.strip_edges().is_empty():
+            return saved.strip_edges()
+    return "بازیکن"
+
+func set_local_player_name(value: String) -> void:
+    var clean := value.strip_edges()
+    if clean.is_empty():
+        clean = "بازیکن"
+    local_player_name = clean.substr(0, 18)
+    var config := ConfigFile.new()
+    config.set_value("profile", "name", local_player_name)
+    config.save("user://player.cfg")
+    if is_connected_to_room() and not multiplayer.is_server():
+        _register_player.rpc_id(1, local_player_name)
+    elif is_host():
+        player_profiles[1] = {"name":local_player_name}
+        _broadcast_lobby()
+
+@rpc("any_peer", "call_remote", "reliable")
+func _register_player(player_name: String) -> void:
+    if not multiplayer.is_server():
+        return
+    var sender := multiplayer.get_remote_sender_id()
+    if not player_order.has(sender):
+        player_order.append(sender)
+    player_profiles[sender] = {"name":player_name.strip_edges().substr(0,18)}
+    _broadcast_lobby()
+
+func _broadcast_lobby() -> void:
+    var data := {"players":player_profiles.duplicate(true),"order":player_order.duplicate(),"game":selected_game,"colors":selected_colors.duplicate(true),"color_turn":player_order[color_turn_index] if color_turn_index < player_order.size() else -1}
+    lobby_updated.emit(data)
+    if multiplayer.is_server() and multiplayer.get_peers().size() > 0:
+        _lobby_update.rpc(data)
+
+@rpc("authority", "call_remote", "reliable")
+func _lobby_update(data: Dictionary) -> void:
+    lobby_updated.emit(data)
+
+func host_select_game(game_id: String) -> bool:
+    if not is_host():
+        return false
+    var limits := {"chess":2,"tic":2,"ludo":4,"sf":10}
+    if not limits.has(game_id) or player_order.size() > int(limits[game_id]):
+        _set_status("تعداد بازیکنان برای این بازی مناسب نیست")
+        return false
+    selected_game = game_id
+    selected_colors.clear()
+    color_turn_index = 0
+    sf_submissions.clear()
+    _broadcast_lobby()
+    return true
+
+func select_local_color(color_index: int) -> bool:
+    if not is_connected_to_room():
+        return false
+    if multiplayer.is_server():
+        return _host_assign_color(1, color_index)
+    _request_color.rpc_id(1, color_index)
+    return true
+
+@rpc("any_peer", "call_remote", "reliable")
+func _request_color(color_index: int) -> void:
+    if multiplayer.is_server():
+        _host_assign_color(multiplayer.get_remote_sender_id(), color_index)
+
+func _host_assign_color(peer_id: int, color_index: int) -> bool:
+    if not is_host() or color_turn_index >= player_order.size():
+        return false
+    if player_order[color_turn_index] != peer_id or color_index < 0 or color_index > 3:
+        return false
+    if selected_colors.values().has(color_index):
+        return false
+    selected_colors[peer_id] = color_index
+    color_turn_index += 1
+    _broadcast_lobby()
+    return true
+
+func submit_sf_answers(answers: Array, letter: String) -> void:
+    if not is_connected_to_room():
+        return
+    if multiplayer.is_server():
+        _host_receive_sf_answers(1, answers, letter)
+    else:
+        _submit_sf_answers.rpc_id(1, answers, letter)
+
+@rpc("any_peer", "call_remote", "reliable")
+func _submit_sf_answers(answers: Array, letter: String) -> void:
+    if multiplayer.is_server():
+        _host_receive_sf_answers(multiplayer.get_remote_sender_id(), answers, letter)
+
+func _host_receive_sf_answers(peer_id: int, answers: Array, letter: String) -> void:
+    if not is_host() or sf_submissions.has(peer_id) or letter != str(last_state.get("sf_letter", letter)):
+        return
+    sf_submissions[peer_id] = answers.duplicate(true)
+    if sf_submissions.size() >= player_order.size():
+        var rows: Array = []
+        for id in player_order:
+            if sf_submissions.has(id):
+                rows.append(sf_submissions[id])
+        sf_submissions_ready.emit(rows)
+
+func publish_sf_results(scores: Array) -> void:
+    if not is_host():
+        return
+    _sf_results.rpc(scores)
+    sf_submissions.clear()
+
+@rpc("authority", "call_remote", "reliable")
+func _sf_results(scores: Array) -> void:
+    game_state_received.emit({"sf_scores":scores,"screen":"sf_result","sf_player_index":0})
