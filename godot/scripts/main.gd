@@ -322,29 +322,43 @@ func _start_chess() -> void:
     chess_selected = Vector2i(-1, -1)
     chess_legal_targets.clear()
     chess_status = "نوبت سفید"
-    if board_3d != null:
-        board_3d.queue_free()
-    var packed: PackedScene = load("res://scenes/chess_board_3d.tscn")
-    board_3d = packed.instantiate()
-    board_viewport.add_child(board_3d)
     screen = "chess"
     queue_redraw()
 
 func _draw_chess(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 135, 48), 21, GOLD)
-    _text("شطرنج سه‌بعدی", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("شطرنج", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
     _text(chess_status, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    var side := minf(size.x, size.y - 270.0)
-    chess_board_rect = Rect2((size.x - side) * 0.5, 148, side, side)
-    if board_viewport != null and board_3d != null:
-        draw_texture_rect(board_viewport.get_texture(), chess_board_rect, false)
-        if chess_selected.x >= 0:
-            var p: Vector2 = board_3d.square_screen_position(chess_selected.x, chess_selected.y)
-            draw_circle(chess_board_rect.position + p / 720.0 * chess_board_rect.size, side / 16.0, Color("#f7d64a", 0.34))
-        for target in chess_legal_targets:
-            var p: Vector2 = board_3d.square_screen_position(target.x, target.y)
-            draw_circle(chess_board_rect.position + p / 720.0 * chess_board_rect.size, side / 95.0, Color("#70e0a0", 0.88))
+    var side := minf(size.x - 32.0, size.y - 300.0)
+    chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
+    var cell := side / 8.0
+    var glyphs := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
+    draw_rect(chess_board_rect.grow(5.0), Color("#c59b67"), true)
+    for rank in range(8):
+        for file in range(8):
+            var rect := Rect2(chess_board_rect.position + Vector2(file, rank) * cell, Vector2.ONE * cell)
+            var coord := Vector2i(file, rank)
+            var light := (rank + file) % 2 == 1
+            draw_rect(rect, Color("#f0d9b5") if light else Color("#8b6246"), true)
+            if chess_selected == coord:
+                draw_rect(rect, Color("#e8c84a", 0.68), true)
+            elif coord in chess_legal_targets:
+                draw_rect(rect, Color("#72d69a", 0.30), true)
+            var piece := _chess_piece(file, rank)
+            if piece != ".":
+                var piece_color := Color("#fffaf0") if _chess_is_white(piece) else Color("#202633")
+                var outline := Color("#302a24") if _chess_is_white(piece) else Color("#f5e8d2")
+                var font := ThemeDB.fallback_font
+                var font_size := int(cell * 0.78)
+                var text_size := font.get_string_size(glyphs[piece], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size)
+                var text_pos := rect.position + Vector2((cell - text_size.x) * 0.5, (cell + text_size.y * 0.72) * 0.5)
+                draw_string_outline(font, text_pos, glyphs[piece], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, 3, outline)
+                draw_string(font, text_pos, glyphs[piece], HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, piece_color)
+            if file == 0:
+                draw_string(ThemeDB.fallback_font, rect.position + Vector2(3, 13), str(8 - rank), HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#4b392b"))
+            if rank == 7:
+                draw_string(ThemeDB.fallback_font, rect.position + Vector2(cell - 13, cell - 3), "abcdefgh"[file], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#4b392b"))
     _panel(Rect2(24, size.y - 100, size.x - 48, 62), Color("#263f60"), 18)
     _text("مهره را لمس کن، سپس خانه مقصد را انتخاب کن", Rect2(32, size.y - 94, size.x - 64, 50), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("شروع دوباره", Rect2(size.x - 165, size.y - 158, 145, 42), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -478,7 +492,6 @@ func _chess_tap(file: int, rank: int) -> void:
         chess_white_turn = not chess_white_turn
         chess_selected = Vector2i(-1, -1)
         chess_legal_targets.clear()
-        board_3d.set_position_state(chess_board)
         _chess_update_status()
         queue_redraw()
         return
@@ -842,18 +855,11 @@ func _input(event: InputEvent) -> void:
             _start_chess()
             return
         if chess_board_rect.has_point(point):
-            var local := (point - chess_board_rect.position) / chess_board_rect.size * 720.0
-            var best := Vector2i(-1, -1)
-            var best_dist := 65.0
-            for rank in range(8):
-                for file in range(8):
-                    var projected: Vector2 = board_3d.square_screen_position(file, rank)
-                    var d := projected.distance_to(local)
-                    if d < best_dist:
-                        best_dist = d
-                        best = Vector2i(file, rank)
-            if best.x >= 0:
-                _chess_tap(best.x, best.y)
+            var cell := chess_board_rect.size.x / 8.0
+            var local := point - chess_board_rect.position
+            var file := clampi(int(local.x / cell), 0, 7)
+            var rank := clampi(int(local.y / cell), 0, 7)
+            _chess_tap(file, rank)
             return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
