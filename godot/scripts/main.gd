@@ -854,11 +854,11 @@ func _draw_tic(size: Vector2) -> void:
     _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
     _text("دوز " + str(tic_size) + " × " + str(tic_size), Rect2(180, 22, size.x - 360, 48), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     if tic_winner == 1:
-        var winner_name := str(sf_network_names[0]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 0 else "بازیکن X"
-        _text(winner_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+        var winner_x_name := str(sf_network_names[0]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 0 else "بازیکن X"
+        _text(winner_x_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 2:
-        var winner_name := str(sf_network_names[1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 1 else "بازیکن O"
-        _text(winner_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+        var winner_o_name := str(sf_network_names[1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 1 else "بازیکن O"
+        _text(winner_o_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 3:
         _text("بازی مساوی شد", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     else:
