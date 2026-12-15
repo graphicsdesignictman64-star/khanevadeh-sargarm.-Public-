@@ -53,6 +53,7 @@ var tic_size := 3
 var tic_cells: Array = []
 var tic_turn := 1
 var tic_winner := 0
+var tic_winning_cells: Array = []
 var tic_board_rect := Rect2()
 
 func _ready() -> void:
@@ -259,6 +260,7 @@ func _start_tic(board_size: int) -> void:
         tic_cells.append(0)
     tic_turn = 1
     tic_winner = 0
+    tic_winning_cells.clear()
     screen = "tic"
     queue_redraw()
 
@@ -280,9 +282,10 @@ func _draw_tic(size: Vector2) -> void:
     for row in range(tic_size):
         for col in range(tic_size):
             var rect := Rect2(tic_board_rect.position + Vector2(col, row) * cell_w, Vector2.ONE * cell_w)
-            draw_rect(rect, Color("#f7edda"), true)
+            var cell_index := row * tic_size + col
+            draw_rect(rect, Color("#ffe2a3") if cell_index in tic_winning_cells else Color("#f7edda"), true)
             draw_rect(rect, Color("#405775"), false, 2.5)
-            var mark: int = tic_cells[row * tic_size + col]
+            var mark: int = tic_cells[cell_index]
             if mark == 1:
                 var inset := cell_w * 0.25
                 draw_line(rect.position + Vector2(inset, inset), rect.end - Vector2(inset, inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
@@ -294,6 +297,34 @@ func _draw_tic(size: Vector2) -> void:
         _text("شروع دوباره", Rect2(100, 1070, size.x - 200, 80), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     else:
         _text("برای گذاشتن X یا O خانه‌ای خالی را لمس کن", Rect2(24, 1090, size.x - 48, 54), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _tic_get_winning_cells(row: int, col: int, player: int) -> Array:
+    var target := 3 if tic_size == 3 else 4
+    var directions := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]
+    for direction in directions:
+        var cells: Array = [row * tic_size + col]
+        var before: Array = []
+        var after: Array = []
+        for sign in [-1, 1]:
+            var r := row
+            var c := col
+            var collected: Array = []
+            while true:
+                r += direction.y * sign
+                c += direction.x * sign
+                if r < 0 or r >= tic_size or c < 0 or c >= tic_size:
+                    break
+                if tic_cells[r * tic_size + c] != player:
+                    break
+                collected.append(r * tic_size + c)
+            if sign == -1:
+                before = collected
+            else:
+                after = collected
+        cells = before + cells + after
+        if cells.size() >= target:
+            return cells.slice(0, target)
+    return [row * tic_size + col]
 
 func _tic_has_won(row: int, col: int, player: int) -> bool:
     var target := 3 if tic_size == 3 else 4
@@ -544,6 +575,7 @@ func _input(event: InputEvent) -> void:
                 tic_cells[index] = tic_turn
                 if _tic_has_won(row, col, tic_turn):
                     tic_winner = tic_turn
+                    tic_winning_cells = _tic_get_winning_cells(row, col, tic_turn)
                 elif tic_cells.count(0) == 0:
                     tic_winner = 3
                 else:
