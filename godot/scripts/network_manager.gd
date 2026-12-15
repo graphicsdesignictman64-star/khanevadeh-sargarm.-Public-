@@ -10,7 +10,7 @@ signal sf_submissions_ready(answers: Array)
 
 const DEFAULT_PORT := 24567
 const DISCOVERY_PORT := 24568
-const MAX_PLAYERS := 4
+const MAX_PLAYERS := 10
 const DISCOVERY_INTERVAL := 2.0
 
 var peer: ENetMultiplayerPeer
@@ -192,6 +192,9 @@ func _relay_state(state: Dictionary) -> void:
     game_state_received.emit(last_state)
 
 func _on_peer_connected(id: int) -> void:
+    if multiplayer.is_server() and not selected_game.is_empty():
+        multiplayer.multiplayer_peer.disconnect_peer(id)
+        return
     peer_joined.emit(id)
     _set_status("بازیکن " + str(id) + " متصل شد")
     if multiplayer.is_server():
