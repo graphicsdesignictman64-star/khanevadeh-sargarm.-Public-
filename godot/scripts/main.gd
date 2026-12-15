@@ -1527,12 +1527,14 @@ func _draw_sf(size: Vector2) -> void:
         _text("تا ثبت پاسخ همه بازیکنان صبر کن.", Rect2(70, 390, size.x - 140, 70), 21, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_result":
         _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        var result_row_height := minf(82.0, (size.y - 430.0) / float(maxi(1, sf_players)))
         for p in range(sf_players):
-            var y := 310 + p * 90
+            var y := 280.0 + p * result_row_height
             var result_name := str(sf_network_names[p]) if NetworkManager.is_connected_to_room() and p < sf_network_names.size() else "بازیکن " + str(p + 1)
-            _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, 55), 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        _panel(Rect2(70, 700, size.x - 140, 70), Color("#d6e4d6"), 8)
-        _text("دور بعد", Rect2(70, 700, size.x - 140, 70), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+            _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, result_row_height - 4.0), 20, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        var next_round_rect := Rect2(70, size.y - 105.0, size.x - 140, 64)
+        _panel(next_round_rect, Color("#d6e4d6"), 8)
+        _text("دور بعد", next_round_rect, 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     _text(sf_notice, Rect2(40, size.y - 78, size.x - 80, 48), 16, Color("#fff4df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _sf_handle_input(point: Vector2, size: Vector2) -> void:
@@ -1566,8 +1568,9 @@ func _sf_handle_input(point: Vector2, size: Vector2) -> void:
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
         sf_admin_password.grab_focus()
     elif screen == "sf_result":
-        if Rect2(70, 700, size.x - 140, 70).has_point(point):
-            _sf_begin_round()
+        if Rect2(70, size.y - 105.0, size.x - 140, 64).has_point(point):
+            if not NetworkManager.is_connected_to_room() or NetworkManager.is_host():
+                _sf_begin_round()
     elif screen == "sf_admin":
         pass
 
