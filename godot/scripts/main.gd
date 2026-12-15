@@ -66,6 +66,31 @@ var chess_legal_targets: Array = []
 var chess_status := "نوبت سفید"
 var chess_board_rect := Rect2()
 
+const SF_CATEGORIES := ["اسم", "فامیل", "شهر", "کشور", "غذا", "حیوان", "اشیا", "شغل"]
+const SF_WORDS := {
+    "اسم": ["مریم","محمد","مهدی","مینا","آرمان","امیر","بهار","پارسا","حسین","سارا","نیما","نگار"],
+    "فامیل": ["محمدی","موسوی","مرادی","محمودی","احمدی","امیری","باقری","حسینی","رضایی","کریمی"],
+    "شهر": ["مشهد","مراغه","ملایر","تهران","تبریز","اصفهان","اراک","رشت","شیراز","کرمان"],
+    "کشور": ["مصر","مکزیک","مالزی","ایران","آلمان","افغانستان","ترکیه","چین","فرانسه"],
+    "غذا": ["ماکارونی","ماهی","مرصع‌پلو","آش","املت","بستنی","پیتزا","کباب"],
+    "حیوان": ["مار","میمون","موش","اسب","آهو","ببر","پلنگ","خرس","گربه"],
+    "اشیا": ["میز","موبایل","مداد","آینه","اتوبوس","بطری","چراغ","دفتر"],
+    "شغل": ["معلم","مهندس","مکانیک","آشپز","آهنگر","بازیگر","پزشک","راننده"]
+}
+var sf_players := 2
+var sf_player_index := 0
+var sf_letter := "م"
+var sf_answers: Array = []
+var sf_scores: Array = []
+var sf_fields: Array[LineEdit] = []
+var sf_layer: CanvasLayer
+var sf_root: Control
+var sf_admin_password: LineEdit
+var sf_admin_hash := ""
+var sf_notice := ""
+var sf_selected_players := 2
+var sf_words: Dictionary = {}
+
 func _ready() -> void:
     randomize()
     if ResourceLoader.exists("res://fonts/Vazirmatn-Bold.ttf"):
@@ -82,6 +107,7 @@ func _ready() -> void:
     board_viewport.own_world_3d = true
     add_child(board_viewport)
     _create_tic_select_controls()
+    _sf_init()
     var board_scene: PackedScene = load("res://scenes/board_3d.tscn")
     board_3d = board_scene.instantiate()
     board_viewport.add_child(board_3d)
@@ -129,6 +155,7 @@ func _sync_tic_select_controls() -> void:
 
 func _process(_delta: float) -> void:
     _sync_tic_select_controls()
+    _sf_sync_controls()
 
 func _play_sfx(frequency: float, duration: float = 0.11) -> void:
     if sfx_player == null:
@@ -228,12 +255,17 @@ func _draw() -> void:
     draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
     if screen == "home":
         _draw_home(size)
+    elif screen.begins_with("sf_"):
+        _sf_handle_input(point, size)
+        return
     elif screen == "tic_select":
         _draw_tic_select(size)
     elif screen == "tic":
         _draw_tic(size)
     elif screen == "chess":
         _draw_chess(size)
+    elif screen.begins_with("sf_"):
+        _draw_sf(size)
     else:
         _draw_ludo(size)
 
@@ -837,7 +869,7 @@ func _input(event: InputEvent) -> void:
                 elif i == 2:
                     _start_chess()
                 else:
-                    notice = "اسم‌فامیل در مرحله بعد اضافه می‌شود"
+                    _sf_open_setup()
                 queue_redraw()
                 return
     elif screen == "tic_select":
@@ -946,6 +978,230 @@ func _input(event: InputEvent) -> void:
             else:
                 notice = "یکی از مهره‌های روشن را لمس کن"
                 queue_redraw()
+
+
+func _sf_init() -> void:
+    sf_layer = CanvasLayer.new()
+    sf_layer.layer = 25
+    add_child(sf_layer)
+    sf_root = Control.new()
+    sf_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    sf_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    sf_layer.add_child(sf_root)
+    for category in SF_CATEGORIES:
+        sf_words[category] = SF_WORDS[category].duplicate()
+    for i in range(SF_CATEGORIES.size()):
+        var field := LineEdit.new()
+        field.placeholder_text = "اینجا بنویس..."
+        field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+        field.max_length = 28
+        field.add_theme_font_size_override("font_size", 19)
+        var style := StyleBoxFlat.new()
+        style.bg_color = Color("#fffdf4")
+        style.border_color = Color("#d8cbb1")
+        style.border_width_bottom = 2
+        style.set_corner_radius_all(3)
+        field.add_theme_stylebox_override("normal", style)
+        field.add_theme_stylebox_override("focus", style)
+        field.add_theme_color_override("font_color", Color("#26364a"))
+        field.add_theme_color_override("font_placeholder_color", Color("#9b9b91"))
+        field.visible = false
+        sf_root.add_child(field)
+        sf_fields.append(field)
+    sf_admin_password = LineEdit.new()
+    sf_admin_password.placeholder_text = "رمز تولیدکننده"
+    sf_admin_password.secret = true
+    sf_admin_password.add_theme_font_size_override("font_size", 22)
+    sf_admin_password.visible = false
+    sf_root.add_child(sf_admin_password)
+    sf_admin_password.text_submitted.connect(_sf_admin_login)
+    _sf_sync_controls()
+
+func _sf_sync_controls() -> void:
+    if sf_root == null:
+        return
+    var size := get_viewport_rect().size
+    var active := screen == "sf_entry"
+    var left := 66.0
+    var top := 292.0
+    var gap_y := 76.0
+    for i in range(sf_fields.size()):
+        var field := sf_fields[i]
+        field.visible = active
+        field.position = Vector2(left, top + i * gap_y)
+        field.size = Vector2(size.x - left - 48.0, 52.0)
+    sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
+    sf_admin_password.position = Vector2(48, 390)
+    sf_admin_password.size = Vector2(size.x - 96, 64)
+
+func _sf_open_setup() -> void:
+    sf_selected_players = 2
+    sf_notice = "تعداد بازیکنان را انتخاب کن"
+    screen = "sf_setup"
+    queue_redraw()
+
+func _sf_begin_round() -> void:
+    sf_players = sf_selected_players
+    sf_player_index = 0
+    sf_letter = ["آ","ب","پ","ت","ج","د","ر","س","ش","ک","گ","م","ن"][randi_range(0,12)]
+    sf_answers.clear()
+    sf_scores.clear()
+    for p in range(sf_players):
+        var row: Array = []
+        for i in range(SF_CATEGORIES.size()):
+            row.append("")
+        sf_answers.append(row)
+        sf_scores.append(0)
+    for field in sf_fields:
+        field.text = ""
+    screen = "sf_entry"
+    sf_notice = "بازیکن اول، جواب‌هایت را بنویس"
+    queue_redraw()
+    _sf_sync_controls()
+
+func _sf_submit() -> void:
+    for i in range(SF_CATEGORIES.size()):
+        sf_answers[sf_player_index][i] = sf_fields[i].text.strip_edges()
+        sf_fields[i].text = ""
+    sf_player_index += 1
+    if sf_player_index < sf_players:
+        sf_notice = "نوبت بازیکن " + str(sf_player_index + 1)
+    else:
+        _sf_score_round()
+        screen = "sf_result"
+        sf_notice = "برگه‌ها بررسی شدند"
+    queue_redraw()
+    _sf_sync_controls()
+
+func _sf_normalize(value: String) -> String:
+    return value.strip_edges().replace("ي","ی").replace("ك","ک").replace("‌","").replace(" ","").to_lower()
+
+func _sf_valid(index: int, value: String) -> bool:
+    var word := _sf_normalize(value)
+    if word.is_empty() or not word.begins_with(_sf_normalize(sf_letter)):
+        return false
+    for known in sf_words[SF_CATEGORIES[index]]:
+        if _sf_normalize(str(known)) == word:
+            return true
+    return false
+
+func _sf_score_round() -> void:
+    for p in range(sf_players):
+        sf_scores[p] = 0
+    for ci in range(SF_CATEGORIES.size()):
+        var counts: Dictionary = {}
+        var participants: Array[int] = []
+        for p in range(sf_players):
+            var answer := str(sf_answers[p][ci])
+            if _sf_valid(ci, answer):
+                var key := _sf_normalize(answer)
+                counts[key] = int(counts.get(key, 0)) + 1
+                participants.append(p)
+        if participants.size() == 1:
+            sf_scores[participants[0]] += 20
+        else:
+            for p in participants:
+                var key := _sf_normalize(str(sf_answers[p][ci]))
+                sf_scores[p] += 5 if int(counts[key]) > 1 else 10
+
+func _sf_admin_login(value: String) -> void:
+    var config := ConfigFile.new()
+    config.load("user://sf_admin.cfg")
+    var stored := str(config.get_value("admin", "hash", ""))
+    if stored.is_empty():
+        if value.length() < 6:
+            sf_notice = "رمز باید حداقل ۶ نویسه باشد"
+        else:
+            config.set_value("admin", "hash", value.sha256_text())
+            config.save("user://sf_admin.cfg")
+            sf_notice = "رمز تولیدکننده ذخیره شد"
+            screen = "sf_admin"
+    elif stored == value.sha256_text():
+        screen = "sf_admin"
+        sf_notice = "ورود موفق"
+    else:
+        sf_notice = "رمز اشتباه است"
+    sf_admin_password.clear()
+    queue_redraw()
+    _sf_sync_controls()
+
+func _draw_sf(size: Vector2) -> void:
+    draw_rect(Rect2(Vector2.ZERO, size), Color("#26364a"))
+    _text("‹ بازگشت", Rect2(18, 18, 130, 48), 20, GOLD)
+    # A warm sheet of ruled notebook paper.
+    var paper := Rect2(22, 86, size.x - 44, size.y - 120)
+    _panel(paper, Color("#f7f0dc"), 12)
+    draw_rect(Rect2(paper.position + Vector2(0, 4), Vector2(paper.size.x, 3)), Color("#e5d8bb"))
+    for y in range(190, int(size.y - 65), 76):
+        draw_line(Vector2(42, y), Vector2(size.x - 42, y), Color("#c8d8e5"), 1.2)
+    draw_line(Vector2(57, 110), Vector2(57, size.y - 48), Color("#d98d8d"), 2.0)
+    _text("اسم‌فامیل", Rect2(78, 105, size.x - 150, 48), 28, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+    if screen == "sf_setup":
+        _text("چند نفر بازی می‌کنید؟", Rect2(70, 235, size.x - 140, 55), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        for i in range(3):
+            var r := Rect2(54 + i * (size.x - 108) / 3.0, 350, (size.x - 130) / 3.0, 78)
+            _panel(r, Color("#e8dfc9"), 8)
+            _text(str(i + 2) + " نفر", r, 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+            if sf_selected_players == i + 2:
+                draw_rect(r, Color("#7d9aab"), false, 3)
+        _panel(Rect2(70, 490, size.x - 140, 70), Color("#d6e4d6"), 8)
+        _text("شروع بازی", Rect2(70, 490, size.x - 140, 70), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 590, size.x - 140, 70), Color("#e8dfc9"), 8)
+        _text("ورود تولیدکننده", Rect2(70, 590, size.x - 140, 70), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+    elif screen == "sf_entry":
+        _text("حرف: " + sf_letter + "     بازیکن " + str(sf_player_index + 1), Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
+        for i in range(SF_CATEGORIES.size()):
+            var y := 282 + i * 76
+            _text(SF_CATEGORIES[i], Rect2(65, y, 100, 48), 18, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
+        _panel(Rect2(70, 910, size.x - 140, 68), Color("#d6e4d6"), 8)
+        _text("ثبت برگه و تحویل نوبت", Rect2(70, 910, size.x - 140, 68), 20, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+    elif screen == "sf_admin_login" or screen == "sf_admin_setup":
+        _text("بخش تولیدکننده", Rect2(70, 230, size.x - 140, 60), 26, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("برای اولین ورود یک رمز بساز؛ دفعات بعد همان رمز را وارد کن.", Rect2(65, 300, size.x - 130, 75), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+    elif screen == "sf_admin":
+        _text("مدیریت بانک واژه", Rect2(70, 240, size.x - 140, 60), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("افزودن واژه‌ها و دسته‌های بیشتر در نسخه بعدی", Rect2(70, 340, size.x - 140, 90), 19, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+    elif screen == "sf_result":
+        _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        for p in range(sf_players):
+            var y := 310 + p * 90
+            _text("بازیکن " + str(p + 1) + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, 55), 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 700, size.x - 140, 70), Color("#d6e4d6"), 8)
+        _text("دور بعد", Rect2(70, 700, size.x - 140, 70), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text(sf_notice, Rect2(40, size.y - 78, size.x - 80, 48), 16, Color("#fff4df"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _sf_handle_input(point: Vector2, size: Vector2) -> void:
+    if point.y < 75 and point.x < 145:
+        screen = "home"
+        queue_redraw()
+        return
+    if screen == "sf_setup":
+        for i in range(3):
+            var r := Rect2(54 + i * (size.x - 108) / 3.0, 350, (size.x - 130) / 3.0, 78)
+            if r.has_point(point):
+                sf_selected_players = i + 2
+                queue_redraw()
+                return
+        if Rect2(70, 490, size.x - 140, 70).has_point(point):
+            _sf_begin_round()
+        elif Rect2(70, 590, size.x - 140, 70).has_point(point):
+            var config := ConfigFile.new()
+            config.load("user://sf_admin.cfg")
+            screen = "sf_admin_setup" if str(config.get_value("admin", "hash", "")).is_empty() else "sf_admin_login"
+            sf_notice = ""
+            queue_redraw()
+            _sf_sync_controls()
+    elif screen == "sf_entry":
+        if Rect2(70, 910, size.x - 140, 68).has_point(point):
+            _sf_submit()
+    elif screen == "sf_admin_login" or screen == "sf_admin_setup":
+        sf_admin_password.grab_focus()
+    elif screen == "sf_result":
+        if Rect2(70, 700, size.x - 140, 70).has_point(point):
+            _sf_begin_round()
+    elif screen == "sf_admin":
+        sf_notice = "بانک واژه فعلاً از واژه‌های پایه داخل برنامه استفاده می‌کند"
+        queue_redraw()
 
 func _pawn_touched_any(point: Vector2) -> int:
     var best := -1
