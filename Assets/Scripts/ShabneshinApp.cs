@@ -1,0 +1,119 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using UnityEngine.EventSystems;
+
+public class ShabneshinApp : MonoBehaviour
+{
+    static readonly Color Ink = new Color32(22,25,49,255), Card = new Color32(42,47,82,255);
+    static readonly Color Gold = new Color32(255,205,126,255), Cream = new Color32(255,245,226,255);
+    static readonly Color Muted = new Color32(191,194,214,255), Coral = new Color32(244,112,111,255);
+    static readonly Color Blue = new Color32(107,164,244,255), Mint = new Color32(103,205,164,255);
+    static readonly Color Violet = new Color32(179,139,239,255);
+    RectTransform page;
+    int played, turn=1, tries;
+    int[] cells = new int[9];
+    bool finished;
+    string answer, hint;
+    Text feedback;
+    readonly string[] words={"انار","هندوانه","شمع","برف","کتاب","آجیل"};
+    readonly string[] hints={"میوه‌ای سرخ و دانه‌دانه","سبز از بیرون، سرخ از درون","روشنایی کوچک شب‌های بلند","دانه‌های سفید زمستان","با ورق زدنش سفر می‌کنی","خوراکی محبوب دورهمی"};
+    readonly string[] dares={"یک خاطره خنده‌دار تعریف کن!","با صدای گوینده اخبار حرف بزن!","سه میوه با حرف «ا» نام ببر.","۱۰ ثانیه بدون خندیدن دوام بیار!","یک شعر کوتاه بخون.","از نفر کناری یک تعریف قشنگ بکن."};
+
+    void Start(){Application.targetFrameRate=60;played=PlayerPrefs.GetInt("played",0);BuildUI();Home();}
+    void BuildUI(){
+        var go=new GameObject("Shabneshin Canvas",typeof(Canvas),typeof(CanvasScaler),typeof(GraphicRaycaster));
+        var canvas=go.GetComponent<Canvas>();canvas.renderMode=RenderMode.ScreenSpaceOverlay;
+        var scaler=go.GetComponent<CanvasScaler>();scaler.uiScaleMode=CanvasScaler.ScaleMode.ScaleWithScreenSize;scaler.referenceResolution=new Vector2(1080,1920);scaler.matchWidthOrHeight=.5f;
+        if(FindObjectOfType<EventSystem>()==null)new GameObject("EventSystem",typeof(EventSystem),typeof(StandaloneInputModule));
+        var bg=new GameObject("Night Background",typeof(Image));bg.transform.SetParent(go.transform,false);Stretch(bg.GetComponent<RectTransform>());bg.GetComponent<Image>().color=Ink;
+        var scroll=new GameObject("Scroll",typeof(ScrollRect),typeof(Image),typeof(Mask));scroll.transform.SetParent(go.transform,false);
+        var sr=scroll.GetComponent<RectTransform>();sr.anchorMin=Vector2.zero;sr.anchorMax=Vector2.one;sr.offsetMin=new Vector2(24,24);sr.offsetMax=new Vector2(-24,-24);
+        scroll.GetComponent<Image>().color=new Color(1,1,1,.01f);scroll.GetComponent<Mask>().showMaskGraphic=false;
+        var content=new GameObject("Page",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(ContentSizeFitter));content.transform.SetParent(scroll.transform,false);
+        page=content.GetComponent<RectTransform>();page.anchorMin=new Vector2(0,1);page.anchorMax=new Vector2(1,1);page.pivot=new Vector2(.5f,1);
+        var layout=content.GetComponent<VerticalLayoutGroup>();layout.padding=new RectOffset(12,12,16,36);layout.spacing=20;layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;
+        content.GetComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;sr.content=page;sr.horizontal=false;sr.vertical=true;
+    }
+    void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;}
+    void Clear(){for(int i=page.childCount-1;i>=0;i--)Destroy(page.GetChild(i).gameObject);}
+    GameObject Box(string name,Color color,float height,Transform parent=null){
+        var g=new GameObject(name,typeof(Image),typeof(LayoutElement));g.transform.SetParent(parent==null?page:parent,false);
+        g.GetComponent<Image>().color=color;g.GetComponent<LayoutElement>().preferredHeight=height;return g;
+    }
+    Text Txt(string value,int size,Color color,Transform parent,TextAnchor anchor=TextAnchor.MiddleCenter){
+        var g=new GameObject("Text",typeof(Text),typeof(LayoutElement));g.transform.SetParent(parent,false);
+        var t=g.GetComponent<Text>();t.text=value;t.font=Resources.GetBuiltinResource<Font>("Arial.ttf");t.fontSize=size;t.color=color;t.alignment=anchor;
+        t.horizontalOverflow=HorizontalWrapMode.Wrap;t.verticalOverflow=VerticalWrapMode.Overflow;
+        g.GetComponent<LayoutElement>().minHeight=size*1.6f;return t;
+    }
+    void Hero(string title,string sub){
+        var h=Box("Hero",new Color32(71,55,108,255),200);var v=h.AddComponent<VerticalLayoutGroup>();
+        v.padding=new RectOffset(26,26,18,18);v.spacing=3;v.childAlignment=TextAnchor.MiddleRight;
+        Txt(title,52,Gold,h.transform,TextAnchor.MiddleRight);Txt(sub,25,Cream,h.transform,TextAnchor.MiddleRight);
+    }
+    void Section(string title){Txt(title,34,Gold,page,TextAnchor.MiddleRight);}
+    void GameCard(string icon,string title,string sub,Color accent,Action action){
+        var c=Box("Game Card",Card,168);var row=c.AddComponent<HorizontalLayoutGroup>();row.padding=new RectOffset(20,20,16,16);row.spacing=18;row.childAlignment=TextAnchor.MiddleRight;row.childControlWidth=true;row.childControlHeight=true;row.childForceExpandWidth=false;row.childForceExpandHeight=true;
+        var badge=new GameObject("Icon",typeof(Image),typeof(LayoutElement));badge.transform.SetParent(c.transform,false);badge.GetComponent<Image>().color=accent;badge.GetComponent<LayoutElement>().preferredWidth=132;
+        Txt(icon,64,Color.white,badge.transform);
+        var info=new GameObject("Info",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(LayoutElement));info.transform.SetParent(c.transform,false);info.GetComponent<LayoutElement>().flexibleWidth=1;
+        var v=info.GetComponent<VerticalLayoutGroup>();v.childAlignment=TextAnchor.MiddleRight;v.spacing=1;
+        Txt(title,34,Cream,info.transform,TextAnchor.MiddleRight);Txt(sub,23,Muted,info.transform,TextAnchor.MiddleRight);
+        var b=c.AddComponent<Button>();b.targetGraphic=c.GetComponent<Image>();b.onClick.AddListener(()=>action());
+    }
+    void Action(string title,Action action,Color color){
+        var g=Box("Button "+title,color,92);Txt(title,30,Color.white,g.transform);
+        var b=g.AddComponent<Button>();b.targetGraphic=g.GetComponent<Image>();b.onClick.AddListener(()=>action());
+    }
+    void Back(){Action("⌂   خانه",Home,new Color32(67,73,116,255));}
+    void Count(){played++;PlayerPrefs.SetInt("played",played);PlayerPrefs.Save();}
+    void Home(){
+        Clear();Hero("شب‌نشین  ✦","بازی‌های دورهمی؛ ساده، شاد، آفلاین");
+        var stat=Box("Stats",new Color32(49,57,96,255),94);Txt("🎮   "+played+" بازی انجام‌شده      •      📵 بدون اینترنت",24,Cream,stat.transform);
+        Section("بازی‌های دورهمی");
+        GameCard("🎲","منچ","۲ تا ۴ نفر",Coral,()=>Coming("منچ"));
+        GameCard("⭕","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
+        GameCard("♟","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
+        GameCard("✎","اسم‌فامیل","چند نفر • خنده‌دار",Violet,()=>Coming("اسم‌فامیل"));
+        Section("چالش‌های سریع");
+        GameCard("🔎","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
+        GameCard("🎡","گردونه خنده","جرئت‌های بامزه",new Color32(203,105,145,255),WheelStart);
+        Txt("نسخه آزمایشی Unity • همه‌چیز روی همین دستگاه",20,Muted,page);
+    }
+    void Coming(string name){Clear();Hero(name,"در حال آماده‌سازی");Txt("🎨",100,Gold,page);Txt("گرافیک و مراحل این بازی در نسخه بعدی اضافه می‌شوند.",27,Cream,page);Back();}
+    void TicStart(){Array.Clear(cells,0,9);turn=1;finished=false;DrawTic();}
+    void DrawTic(){
+        Clear();Hero("دوز  ⭕",finished?"بازی تمام شد":"نوبت بازیکن "+turn);
+        var board=Box("Board",new Color32(48,54,92,255),590);var grid=board.AddComponent<GridLayoutGroup>();
+        grid.padding=new RectOffset(18,18,18,18);grid.spacing=new Vector2(12,12);grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=3;grid.cellSize=new Vector2(300,170);
+        for(int i=0;i<9;i++){int n=i;var cell=new GameObject("Cell",typeof(Image),typeof(Button),typeof(LayoutElement));cell.transform.SetParent(board.transform,false);
+            cell.GetComponent<Image>().color=new Color32(75,82,128,255);cell.GetComponent<LayoutElement>().preferredHeight=170;
+            Txt(cells[i]==1?"×":cells[i]==2?"○":" ",78,cells[i]==1?Coral:Mint,cell.transform);
+            var b=cell.GetComponent<Button>();b.targetGraphic=cell.GetComponent<Image>();b.onClick.AddListener(()=>TicMove(n));}
+        Action("⟲   بازی دوباره",TicStart,new Color32(80,94,149,255));Back();
+    }
+    void TicMove(int n){
+        if(finished||cells[n]!=0)return;cells[n]=turn;int[,] lines={{0,1,2},{3,4,5},{6,7,8},{0,3,6},{1,4,7},{2,5,8},{0,4,8},{2,4,6}};
+        for(int i=0;i<8;i++)if(cells[lines[i,0]]!=0&&cells[lines[i,0]]==cells[lines[i,1]]&&cells[lines[i,1]]==cells[lines[i,2]]){finished=true;Count();DrawTic();Txt("🏆   برنده: بازیکن "+turn,32,Gold,page);return;}
+        bool full=true;foreach(int x in cells)if(x==0)full=false;if(full){finished=true;Count();DrawTic();Txt("🤝   مساوی شد!",32,Gold,page);return;}
+        turn=3-turn;DrawTic();
+    }
+    void WordStart(){
+        int n=UnityEngine.Random.Range(0,words.Length);answer=words[n];hint=hints[n];tries=0;
+        Clear();Hero("حدس کلمه  🔎","از روی سرنخ، کلمه را پیدا کن");
+        var h=Box("Hint",new Color32(68,78,120,255),160);Txt("💡  "+hint,33,Cream,h.transform);
+        var inputGo=new GameObject("Answer",typeof(Image),typeof(InputField),typeof(LayoutElement));inputGo.transform.SetParent(page,false);inputGo.GetComponent<Image>().color=Cream;inputGo.GetComponent<LayoutElement>().preferredHeight=100;
+        var inputText=Txt("",32,Ink,inputGo.transform);var input=inputGo.GetComponent<InputField>();input.textComponent=inputText;input.targetGraphic=inputGo.GetComponent<Image>();input.placeholder=Txt("جوابت را بنویس…",25,Muted,inputGo.transform);
+        feedback=Txt("سه فرصت داری!",27,Gold,page);Action("بررسی جواب  ✓",()=>CheckWord(input),new Color32(78,145,120,255));Action("کلمه بعدی  ➜",WordStart,new Color32(82,98,155,255));Back();
+    }
+    void CheckWord(InputField input){
+        tries++;if(input.text.Trim()==answer){feedback.text="🎉 آفرین! جواب درست بود: "+answer;Count();}
+        else if(tries>=3)feedback.text="جواب: "+answer+" بود!";else feedback.text="فرصت باقی‌مانده: "+(3-tries);
+    }
+    void WheelStart(){
+        Clear();Hero("گردونه خنده  🎡","نوبت را به شانس بسپار!");
+        var panel=Box("Challenge",new Color32(82,62,120,255),300);var result=Txt("✨\nآماده‌ای؟",42,Gold,panel.transform);
+        Action("چرخاندن گردونه  ⟳",()=>{result.text="🎉\n"+dares[UnityEngine.Random.Range(0,dares.Length)];Count();},new Color32(194,104,145,255));Back();
+    }
+}
