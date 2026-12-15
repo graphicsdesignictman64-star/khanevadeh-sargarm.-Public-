@@ -221,7 +221,9 @@ func _draw_ludo(size: Vector2) -> void:
     var dice_hint := "تاس را لمس کن" if dice_value == 0 else "عدد " + str(dice_value) + " — مهره را انتخاب کن"
     _panel(die_rect, Color("#243b5b"), 22)
     _text(dice_hint, die_rect.grow(-5), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text(notice, Rect2(14, size.y - 50, size.x - 28, 36), 18, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
+    var notice_rect := Rect2(14, size.y - 62, size.x - 28, 48)
+    _panel(notice_rect, Color("#1b2b46"), 15)
+    _text(notice, notice_rect.grow(-5), 23, Color("#f1f5ff"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_board_2d() -> void:
     _panel(board_rect.grow(5.0), Color("#704b35"), 18)
