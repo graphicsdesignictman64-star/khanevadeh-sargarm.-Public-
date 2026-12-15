@@ -49,6 +49,8 @@ var sf_network_names: Array = []
 var network_active_slots: Array = []
 var network_slot_names: Array = ["قرمز","آبی","سبز","زرد"]
 var network_local_index := -1
+var network_chess_white_index := 0
+var network_tic_x_index := 0
 var current_player := 0
 var player_count := 4
 var blockades_enabled := true
@@ -266,15 +268,29 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
     var profiles: Dictionary = lobby.get("players", {})
     var colors: Dictionary = lobby.get("colors", {})
     var color_names := ["قرمز","آبی","سبز","زرد","بنفش","نارنجی","فیروزه‌ای","صورتی","قهوه‌ای","خاکستری"]
+    var active_game := str(lobby.get("game", ""))
+    if active_game == "chess":
+        color_names = ["سفید","سیاه"]
+    elif active_game == "tic":
+        color_names = ["قرمز","آبی"]
+    elif active_game == "ludo":
+        color_names = ["قرمز","آبی","سبز","زرد"]
     sf_network_names.clear()
     network_active_slots.clear()
     network_local_index = order.find(multiplayer.get_unique_id())
+    network_chess_white_index = 0
+    network_tic_x_index = 0
     network_slot_names = ["قرمز","آبی","سبز","زرد"]
-    for id in order:
+    for player_index in range(order.size()):
+        var id = order[player_index]
         var profile: Dictionary = profiles.get(id, {})
         var player_name := str(profile.get("name", "بازیکن"))
         sf_network_names.append(player_name)
         var color_id := int(colors.get(id, -1))
+        if active_game == "chess" and color_id == 0:
+            network_chess_white_index = player_index
+        if active_game == "tic" and color_id == 0:
+            network_tic_x_index = player_index
         var suffix := " — " + color_names[color_id] if color_id >= 0 and color_id < color_names.size() else " — در انتظار انتخاب رنگ"
         names.append(player_name + suffix)
         if color_id >= 0 and color_id < 4:
@@ -632,7 +648,8 @@ func _draw_chess(size: Vector2) -> void:
     _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
     var chess_turn_label := chess_status
     if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 and (chess_status == "نوبت سفید" or chess_status == "نوبت سیاه"):
-        chess_turn_label = "نوبت " + str(sf_network_names[0 if chess_white_turn else 1])
+        var chess_turn_index := network_chess_white_index if chess_white_turn else 1 - network_chess_white_index
+        chess_turn_label = "نوبت " + str(sf_network_names[chess_turn_index])
     _text(chess_turn_label, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     var side := minf(size.x - 32.0, size.y - 300.0)
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
@@ -864,15 +881,17 @@ func _draw_tic(size: Vector2) -> void:
     _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
     _text("دوز " + str(tic_size) + " × " + str(tic_size), Rect2(180, 22, size.x - 360, 48), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     if tic_winner == 1:
-        var winner_x_name := str(sf_network_names[0]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 0 else "بازیکن X"
+        var winner_x_name := str(sf_network_names[network_tic_x_index]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > network_tic_x_index else "بازیکن X"
         _text(winner_x_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 2:
-        var winner_o_name := str(sf_network_names[1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 1 else "بازیکن O"
+        var winner_o_index := 1 - network_tic_x_index
+        var winner_o_name := str(sf_network_names[winner_o_index]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > winner_o_index else "بازیکن O"
         _text(winner_o_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 3:
         _text("بازی مساوی شد", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     else:
-        var tic_turn_name := str(sf_network_names[tic_turn - 1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 else "بازیکن " + ("X" if tic_turn == 1 else "O")
+        var tic_turn_index := network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index
+        var tic_turn_name := str(sf_network_names[tic_turn_index]) if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 else "بازیکن " + ("X" if tic_turn == 1 else "O")
         _text("نوبت " + tic_turn_name, Rect2(24, 100, size.x - 48, 58), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     var side := minf(size.x - 64.0, size.y * 0.66)
     tic_board_rect = Rect2((size.x - side) * 0.5, 260, side, side)
@@ -1137,10 +1156,14 @@ func _input(event: InputEvent) -> void:
             queue_redraw()
         return
     if NetworkManager.is_connected_to_room():
-        if screen == "tic" and network_local_index != tic_turn - 1:
-            return
-        if screen == "chess" and network_local_index != (0 if chess_white_turn else 1):
-            return
+        if screen == "tic":
+            var expected_tic_index := network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index
+            if network_local_index != expected_tic_index:
+                return
+        if screen == "chess":
+            var expected_chess_index := network_chess_white_index if chess_white_turn else 1 - network_chess_white_index
+            if network_local_index != expected_chess_index:
+                return
         if screen == "ludo" and not network_active_slots.is_empty() and network_local_index >= 0 and network_active_slots[network_local_index] != current_player:
             return
     call_deferred("_net_publish_state")
