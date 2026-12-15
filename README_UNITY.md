@@ -13,7 +13,8 @@ A separate Unity implementation branch for the offline Persian party-game app.
 - Party challenge wheel: random offline prompts.
 - Memory match: 16 shuffled cards, 8 pairs, mismatch reveal and local completion tracking.
 - Name & Family: random Persian letter, five answer categories and automatic local scoring.
-- Ludo and chess are represented in the home UI; their complete Unity game logic is not implemented yet.
+- Ludo: playable local four-player prototype with dice, turn rotation, start-on-six, captures, safe start squares and exact-finish rule; one pawn per player.
+- Chess is represented in the home UI; its move validation and game logic are not implemented yet.
 
 ## Open/build
 1. Open this folder with Unity 2022.3 LTS and Android Build Support (SDK/NDK + OpenJDK).
