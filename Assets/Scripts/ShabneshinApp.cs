@@ -20,6 +20,7 @@ public class ShabneshinApp : MonoBehaviour
     bool[] memoryMatched = new bool[16];
     bool[] memoryOpen = new bool[16];
     int memoryFirst = -1, memoryPairs;
+    bool wordSolved;
     bool memoryBusy;
     Text memoryStatus;
     readonly string[] memoryIcons = { "🍉", "🌙", "⭐", "🎁", "❤️", "🍒", "🎈", "☀️" };
@@ -108,7 +109,7 @@ public class ShabneshinApp : MonoBehaviour
         turn=3-turn;DrawTic();
     }
     void WordStart(){
-        int n=UnityEngine.Random.Range(0,words.Length);answer=words[n];hint=hints[n];tries=0;
+        int n=UnityEngine.Random.Range(0,words.Length);answer=words[n];hint=hints[n];tries=0;wordSolved=false;
         Clear();Hero("حدس کلمه  🔎","از روی سرنخ، کلمه را پیدا کن");
         var h=Box("Hint",new Color32(68,78,120,255),160);Txt("💡  "+hint,33,Cream,h.transform);
         var inputGo=new GameObject("Answer",typeof(Image),typeof(InputField),typeof(LayoutElement));inputGo.transform.SetParent(page,false);inputGo.GetComponent<Image>().color=Cream;inputGo.GetComponent<LayoutElement>().preferredHeight=100;
@@ -121,8 +122,11 @@ public class ShabneshinApp : MonoBehaviour
         feedback=Txt("سه فرصت داری!",27,Gold,page);Action("بررسی جواب  ✓",()=>CheckWord(input),new Color32(78,145,120,255));Action("کلمه بعدی  ➜",WordStart,new Color32(82,98,155,255));Back();
     }
     void CheckWord(InputField input){
-        tries++;if(input.text.Trim()==answer){feedback.text="🎉 آفرین! جواب درست بود: "+answer;Count();}
-        else if(tries>=3)feedback.text="جواب: "+answer+" بود!";else feedback.text="فرصت باقی‌مانده: "+(3-tries);
+        if(wordSolved)return;
+        tries++;
+        if(input.text.Trim()==answer){wordSolved=true;feedback.text="🎉 آفرین! جواب درست بود: "+answer;Count();}
+        else if(tries>=3){wordSolved=true;feedback.text="جواب: "+answer+" بود!";Count();}
+        else feedback.text="فرصت باقی‌مانده: "+(3-tries);
     }
 
     void MemoryStart()
@@ -139,7 +143,7 @@ public class ShabneshinApp : MonoBehaviour
     {
         Clear();Hero("حافظه تصویری  ✦","۸ جفت را پیدا کن؛ کارت‌ها را به خاطر بسپار!");
         memoryStatus=Txt("جفت‌های پیدا شده: "+memoryPairs+" / 8",28,Gold,page);
-        var board=Box("Memory Board",new Color32(48,54,92,255),760);
+        var board=Box("Memory Board",new Color32(48,54,92,255),790);
         var grid=board.AddComponent<GridLayoutGroup>();
         grid.padding=new RectOffset(16,16,16,16);grid.spacing=new Vector2(12,12);
         grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=4;
