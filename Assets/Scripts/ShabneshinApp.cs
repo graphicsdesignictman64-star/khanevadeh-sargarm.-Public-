@@ -157,6 +157,9 @@ public class ShabneshinApp : MonoBehaviour
         familyScored=false;
         Clear();Hero("اسم‌فامیل  ✎","برای هر دسته یک جواب با حرف زیر بنویس");
         var letterBox=Box("Letter",new Color32(77,65,123,255),125);
+        var letterLayout=letterBox.AddComponent<VerticalLayoutGroup>();
+        letterLayout.padding=new RectOffset(12,12,8,8);letterLayout.spacing=0;
+        letterLayout.childAlignment=TextAnchor.MiddleCenter;
         Txt("حرف این دور",23,Muted,letterBox.transform);
         Txt(familyLetter,58,Gold,letterBox.transform);
         for(int i=0;i<familyCategories.Length;i++)
