@@ -23,3 +23,9 @@ A separate Unity implementation branch for the offline Persian party-game app.
 4. Configure signing credentials in Unity before a Play Store / Cafe Bazaar release.
 
 This repository contains source, not a prebuilt APK. A licensed Unity Editor installation is required to produce and test the Android build.
+
+## Automated Android build
+
+A GitHub Actions workflow is available at **Actions → Build Shabneshin Unity Android APK** (or it runs when Unity project files change on `shabneshin/unity-prototype`). Before running it, add a valid Unity license file as the repository Actions secret `UNITY_LICENSE`. The workflow uses Unity 2022.3.62f1 and the existing `ShabneshinAndroidBuild.Build` method, then uploads `Build/Shabneshin.apk` as the `shabneshin-unity-android-apk` artifact for 14 days.
+
+The workflow has been configured in source control, but it has not yet been executed. An APK is not available until a successful run completes with a valid Unity license and Android build support.
