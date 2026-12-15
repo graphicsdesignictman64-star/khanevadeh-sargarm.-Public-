@@ -335,8 +335,8 @@ func _draw_chess(size: Vector2) -> void:
     _text("شطرنج سه‌بعدی", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
     _text(chess_status, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    var side := minf(size.x - 12.0, size.y * 0.62)
-    chess_board_rect = Rect2((size.x - side) * 0.5, 154, side, side)
+    var side := minf(size.x, size.y - 270.0)
+    chess_board_rect = Rect2((size.x - side) * 0.5, 148, side, side)
     if board_viewport != null and board_3d != null:
         draw_texture_rect(board_viewport.get_texture(), chess_board_rect, false)
         if chess_selected.x >= 0:
