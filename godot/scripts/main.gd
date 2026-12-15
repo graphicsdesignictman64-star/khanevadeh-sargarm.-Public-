@@ -452,7 +452,7 @@ func _input(event: InputEvent) -> void:
         if board_rect.has_point(point):
             var local_point := point - board_rect.position
             var board_center := board_rect.size * 0.5
-            if dice_value == 0 and local_point.distance_to(board_center) < cell_size * 1.15:
+            if dice_value == 0 and not six_choice_pending and local_point.distance_to(board_center) < cell_size * 1.15:
                 _roll_dice()
                 return
             if six_choice_pending:
@@ -515,6 +515,9 @@ func _home_pawn_touched(point: Vector2) -> int:
         if pawn_steps[current_player][pawn] != -1:
             continue
         var center: Vector2 = slots[pawn]
+        if board_3d != null and board_viewport != null:
+            var projected: Vector2 = board_3d.get_pawn_screen_position(current_player, pawn)
+            center = board_rect.position + Vector2(projected.x / 720.0 * board_rect.size.x, projected.y / 720.0 * board_rect.size.y)
         var distance := center.distance_to(point)
         if distance < best_distance:
             best_distance = distance
