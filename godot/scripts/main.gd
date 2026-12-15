@@ -380,8 +380,8 @@ func _chess_pseudo(board: Array, file: int, rank: int) -> Array:
             var home := 6 if white else 1
             if rank == home and board[(rank + step * 2) * 8 + file] == ".":
                 add.call(file, rank + step * 2)
-        for dx in [-1, 1]:
-            var x := file + dx
+        for dx: int in [-1, 1]:
+            var x: int = file + dx
             if x >= 0 and x < 8 and next >= 0 and next < 8:
                 var target: String = board[next * 8 + x]
                 if target != "." and _chess_is_white(target) != white:
@@ -397,9 +397,9 @@ func _chess_pseudo(board: Array, file: int, rank: int) -> Array:
             dirs += [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]
         if kind == "k":
             dirs = [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]
-        for d in dirs:
-            var x := file + d.x
-            var y := rank + d.y
+        for d: Vector2i in dirs:
+            var x: int = file + d.x
+            var y: int = rank + d.y
             while x >= 0 and x < 8 and y >= 0 and y < 8:
                 var keep_going: bool = add.call(x, y)
                 if not keep_going or kind == "k":
@@ -428,8 +428,8 @@ func _chess_attacked(board: Array, file: int, rank: int, by_white: bool) -> bool
                 if max(abs(dx), abs(dy)) == 1:
                     return true
             else:
-                var diagonal := abs(dx) == abs(dy) and dx != 0
-                var straight := (dx == 0) != (dy == 0)
+                var diagonal: bool = abs(dx) == abs(dy) and dx != 0
+                var straight: bool = (dx == 0) != (dy == 0)
                 if (kind == "b" and not diagonal) or (kind == "r" and not straight) or (kind == "q" and not (diagonal or straight)):
                     continue
                 var steps := maxi(abs(dx), abs(dy))
