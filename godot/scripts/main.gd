@@ -1776,3 +1776,4 @@ func _finish_turn(moved: bool, rolled_value: int, captured: bool = false) -> voi
     entry_roll_available = false
     dice_value = 0
     queue_redraw()
+    call_deferred("_net_publish_state")
