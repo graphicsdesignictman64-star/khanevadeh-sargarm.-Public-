@@ -31,7 +31,8 @@ const HOME_LANES := [
 var screen := "home"
 var network_layer: CanvasLayer
 var network_root: Control
-var network_ip_input: LineEdit
+var network_rooms_option: OptionButton
+var network_refresh_button: Button
 var network_host_button: Button
 var network_join_button: Button
 var network_close_button: Button
@@ -139,16 +140,16 @@ func _create_network_controls() -> void:
     network_root = Control.new()
     network_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     network_layer.add_child(network_root)
-    network_ip_input = LineEdit.new()
-    network_ip_input.placeholder_text = "آدرس میزبان، مثل 192.168.1.10"
-    network_ip_input.text = ""
-    network_ip_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
-    network_root.add_child(network_ip_input)
     network_host_button = Button.new()
     network_host_button.text = "ساخت اتاق"
     network_root.add_child(network_host_button)
+    network_rooms_option = OptionButton.new()
+    network_root.add_child(network_rooms_option)
+    network_refresh_button = Button.new()
+    network_refresh_button.text = "جست‌وجوی دوباره اتاق‌ها"
+    network_root.add_child(network_refresh_button)
     network_join_button = Button.new()
-    network_join_button.text = "پیوستن به اتاق"
+    network_join_button.text = "اتصال به اتاق انتخاب‌شده"
     network_root.add_child(network_join_button)
     network_close_button = Button.new()
     network_close_button.text = "قطع اتصال"
@@ -160,14 +161,30 @@ func _create_network_controls() -> void:
     network_host_button.pressed.connect(func():
         var err: Error = NetworkManager.host_room()
         if err == OK:
-            network_status_label.text = "اتاق ساخته شد. آدرس این گوشی: " + ", ".join(NetworkManager.local_ipv4_addresses())
+            network_status_label.text = "اتاق ساخته شد؛ گوشی‌های دیگر می‌توانند آن را پیدا کنند."
     )
+    network_refresh_button.pressed.connect(func(): NetworkManager.start_discovery())
     network_join_button.pressed.connect(func():
-        NetworkManager.join_room(network_ip_input.text)
+        var index := network_rooms_option.selected
+        if index >= 0 and index < NetworkManager.discovered_rooms.size():
+            NetworkManager.connect_to_room(NetworkManager.discovered_rooms[index])
     )
     network_close_button.pressed.connect(func(): NetworkManager.close_room())
     NetworkManager.status_changed.connect(func(message: String): network_status_label.text = message)
+    NetworkManager.rooms_updated.connect(_network_rooms_updated)
     _sync_network_controls()
+    NetworkManager.start_discovery()
+
+func _network_rooms_updated(rooms: Array) -> void:
+    if network_rooms_option == null:
+        return
+    var previous := network_rooms_option.selected
+    network_rooms_option.clear()
+    for room in rooms:
+        var label := str(room.get("name", "اتاق خانواده")) + "  (" + str(room.get("players", 1)) + " نفر)"
+        network_rooms_option.add_item(label)
+    if network_rooms_option.item_count > 0:
+        network_rooms_option.select(clamp(previous, 0, network_rooms_option.item_count - 1))
 
 func _sync_network_controls() -> void:
     if network_root == null:
@@ -175,24 +192,24 @@ func _sync_network_controls() -> void:
     var size := get_viewport_rect().size
     var active := screen == "network"
     network_root.visible = active
-    network_ip_input.position = Vector2(36, 330)
-    network_ip_input.size = Vector2(size.x - 72, 64)
-    network_host_button.position = Vector2(36, 430)
-    network_host_button.size = Vector2(size.x - 72, 68)
-    network_join_button.position = Vector2(36, 520)
-    network_join_button.size = Vector2(size.x - 72, 68)
-    network_close_button.position = Vector2(36, 610)
-    network_close_button.size = Vector2(size.x - 72, 60)
-    network_status_label.position = Vector2(32, 700)
+    network_host_button.position = Vector2(36, 330)
+    network_host_button.size = Vector2(size.x - 72, 64)
+    network_rooms_option.position = Vector2(36, 420)
+    network_rooms_option.size = Vector2(size.x - 72, 64)
+    network_refresh_button.position = Vector2(36, 505)
+    network_refresh_button.size = Vector2(size.x - 72, 58)
+    network_join_button.position = Vector2(36, 585)
+    network_join_button.size = Vector2(size.x - 72, 64)
+    network_close_button.position = Vector2(36, 665)
+    network_close_button.size = Vector2(size.x - 72, 58)
+    network_status_label.position = Vector2(32, 745)
     network_status_label.size = Vector2(size.x - 64, 130)
 
 func _draw_network(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
     _text("بازی با گوشی‌های دیگر", Rect2(24, 115, size.x - 48, 58), 34, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("هر دو گوشی به یک وای‌فای یا هات‌اسپات وصل باشند.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
-    _text("میزبان اتاق بسازد؛ آدرس نمایش‌داده‌شده را در گوشی دیگر وارد کن.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    if NetworkManager.is_host():
-        _text("آدرس‌های این گوشی: " + ", ".join(NetworkManager.local_ipv4_addresses()), Rect2(24, 810, size.x - 48, 75), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("یک اتاق بساز یا اتاق‌های پیدا‌شده را انتخاب کن؛ نیازی به واردکردن IP نیست.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     _text("وضعیت: " + NetworkManager.connection_status, Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _net_publish_state() -> void:
