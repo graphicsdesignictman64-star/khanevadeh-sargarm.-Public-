@@ -46,6 +46,9 @@ var network_lobby_label: Label
 var sf_network_submitted := false
 var sf_network_waiting := false
 var sf_network_names: Array = []
+var network_active_slots: Array = []
+var network_slot_names: Array = ["قرمز","آبی","سبز","زرد"]
+var network_local_index := -1
 var current_player := 0
 var player_count := 4
 var blockades_enabled := true
@@ -264,6 +267,9 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
     var colors: Dictionary = lobby.get("colors", {})
     var color_names := ["قرمز","آبی","سبز","زرد","بنفش","نارنجی","فیروزه‌ای","صورتی","قهوه‌ای","خاکستری"]
     sf_network_names.clear()
+    network_active_slots.clear()
+    network_local_index = order.find(multiplayer.get_unique_id())
+    network_slot_names = ["قرمز","آبی","سبز","زرد"]
     for id in order:
         var profile: Dictionary = profiles.get(id, {})
         var player_name := str(profile.get("name", "بازیکن"))
@@ -271,6 +277,9 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
         var color_id := int(colors.get(id, -1))
         var suffix := " — " + color_names[color_id] if color_id >= 0 and color_id < color_names.size() else " — در انتظار انتخاب رنگ"
         names.append(player_name + suffix)
+        if color_id >= 0 and color_id < 4:
+            network_active_slots.append(color_id)
+            network_slot_names[color_id] = player_name
     network_lobby_label.text = "بازیکنان: " + "، ".join(names)
     var my_id := multiplayer.get_unique_id()
     var turn_id := int(lobby.get("color_turn", -1))
@@ -432,6 +441,8 @@ func _route_index_for_step(player: int, step: int) -> int:
     return int(route[step % route.size()])
 
 func _active_player_ids() -> Array:
+    if NetworkManager.is_connected_to_room() and not network_active_slots.is_empty():
+        return network_active_slots.duplicate()
     if player_count == 2:
         return [0, 2]
     if player_count == 3:
@@ -542,7 +553,8 @@ func _draw_ludo(size: Vector2) -> void:
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
-    _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    var current_name := network_slot_names[current_player] if NetworkManager.is_connected_to_room() and current_player < network_slot_names.size() else PLAYER_NAMES[current_player]
+    _text("نوبت " + current_name, Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(3):
         var player_rect := _ludo_player_control_rect(i, size)
         var selected := i + 2 == player_count
@@ -1096,6 +1108,13 @@ func _input(event: InputEvent) -> void:
             screen = "home"
             queue_redraw()
         return
+    if NetworkManager.is_connected_to_room():
+        if screen == "tic" and network_local_index != tic_turn - 1:
+            return
+        if screen == "chess" and network_local_index != (0 if chess_white_turn else 1):
+            return
+        if screen == "ludo" and not network_active_slots.is_empty() and network_local_index >= 0 and network_active_slots[network_local_index] != current_player:
+            return
     call_deferred("_net_publish_state")
 
     var size := get_viewport_rect().size
@@ -1322,6 +1341,8 @@ func _sf_open_setup() -> void:
 
 func _sf_begin_round() -> void:
     sf_players = sf_selected_players
+    if NetworkManager.is_connected_to_room() and NetworkManager.is_host():
+        sf_players = maxi(2, sf_network_names.size())
     sf_player_index = 0
     sf_letter = SF_LETTERS[randi_range(0, SF_LETTERS.size() - 1)]
     sf_answers.clear()
@@ -1457,17 +1478,17 @@ func _draw_sf(size: Vector2) -> void:
     draw_line(Vector2(57, 110), Vector2(57, size.y - 48), Color("#d98d8d"), 2.0)
     _text("اسم‌فامیل", Rect2(78, 105, size.x - 150, 48), 28, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
     if screen == "sf_setup":
-        _text("چند نفر بازی می‌کنید؟", Rect2(70, 235, size.x - 140, 55), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        for i in range(3):
-            var r := Rect2(54 + i * (size.x - 108) / 3.0, 350, (size.x - 130) / 3.0, 78)
+        _text("تعداد بازیکنان (۲ تا ۱۰ نفر)", Rect2(70, 235, size.x - 140, 55), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        for i in range(9):
+            var r := Rect2(34 + (i % 3) * ((size.x - 68) / 3.0), 330 + (i / 3) * 62, (size.x - 82) / 3.0, 54)
             _panel(r, Color("#e8dfc9"), 8)
-            _text(str(i + 2) + " نفر", r, 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+            _text(str(i + 2) + " نفر", r, 20, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
             if sf_selected_players == i + 2:
                 draw_rect(r, Color("#7d9aab"), false, 3)
-        _panel(Rect2(70, 490, size.x - 140, 70), Color("#d6e4d6"), 8)
-        _text("شروع بازی", Rect2(70, 490, size.x - 140, 70), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
-        _panel(Rect2(70, 590, size.x - 140, 70), Color("#e8dfc9"), 8)
-        _text("ورود تولیدکننده", Rect2(70, 590, size.x - 140, 70), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 535, size.x - 140, 64), Color("#d6e4d6"), 8)
+        _text("شروع بازی", Rect2(70, 535, size.x - 140, 64), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 620, size.x - 140, 64), Color("#e8dfc9"), 8)
+        _text("ورود تولیدکننده", Rect2(70, 620, size.x - 140, 64), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_entry":
         _text("حرف: " + sf_letter + "     بازیکن " + str(sf_player_index + 1), Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(SF_CATEGORIES.size()):
@@ -1501,15 +1522,19 @@ func _sf_handle_input(point: Vector2, size: Vector2) -> void:
         queue_redraw()
         return
     if screen == "sf_setup":
-        for i in range(3):
-            var r := Rect2(54 + i * (size.x - 108) / 3.0, 350, (size.x - 130) / 3.0, 78)
+        if NetworkManager.is_connected_to_room() and not NetworkManager.is_host():
+            sf_notice = "میزبان باید دور را آغاز کند"
+            queue_redraw()
+            return
+        for i in range(9):
+            var r := Rect2(34 + (i % 3) * ((size.x - 68) / 3.0), 330 + (i / 3) * 62, (size.x - 82) / 3.0, 54)
             if r.has_point(point):
                 sf_selected_players = i + 2
                 queue_redraw()
                 return
-        if Rect2(70, 490, size.x - 140, 70).has_point(point):
+        if Rect2(70, 535, size.x - 140, 64).has_point(point):
             _sf_begin_round()
-        elif Rect2(70, 590, size.x - 140, 70).has_point(point):
+        elif Rect2(70, 620, size.x - 140, 64).has_point(point):
             var config := ConfigFile.new()
             config.load("user://sf_admin.cfg")
             screen = "sf_admin_login"
