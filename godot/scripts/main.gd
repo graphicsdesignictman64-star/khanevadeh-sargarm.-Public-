@@ -1219,6 +1219,12 @@ func _input(event: InputEvent) -> void:
             _load_ludo_board()
             queue_redraw()
             return
+        if NetworkManager.is_connected_to_room():
+            for network_setting_index in range(3):
+                if _ludo_player_control_rect(network_setting_index, size).has_point(point):
+                    return
+            if _ludo_option_rect(0, size).has_point(point) or _ludo_option_rect(1, size).has_point(point):
+                return
         for i in range(3):
             if _ludo_player_control_rect(i, size).has_point(point):
                 player_count = i + 2
