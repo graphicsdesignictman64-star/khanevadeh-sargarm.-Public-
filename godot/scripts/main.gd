@@ -867,6 +867,8 @@ func _draw_tic_select(size: Vector2) -> void:
     _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, large_rect.end.y + 18, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _start_tic(board_size: int) -> void:
+    if NetworkManager.is_connected_to_room() and not NetworkManager.is_host():
+        return
     tic_size = board_size
     tic_cells.clear()
     for i in range(board_size * board_size):
