@@ -292,6 +292,10 @@ public class ShabneshinApp : MonoBehaviour
         bool enPassantCapture=char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol;
         bool pawnMove=char.ToLower(moving)=='p';
         bool capture=target!='\0'||enPassantCapture;
+        if(target=='R'&&row==7&&col==0)whiteLeftRookMoved=true;
+        if(target=='R'&&row==7&&col==7)whiteRightRookMoved=true;
+        if(target=='r'&&row==0&&col==0)blackLeftRookMoved=true;
+        if(target=='r'&&row==0&&col==7)blackRightRookMoved=true;
         if(char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol)
             chess[sr,col]='\0';
         if(castle)
