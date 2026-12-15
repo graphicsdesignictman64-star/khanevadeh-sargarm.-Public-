@@ -8,8 +8,8 @@ const GOLD := Color("#d9ad58")
 var piece_nodes: Array = []
 
 func _ready() -> void:
-    camera_size = 16.8
-    camera_position = Vector3(0, 24, 7.5)
+    camera_size = 18.8
+    camera_position = Vector3(9.5, 18.5, 8.5)
     super._ready()
     _build_board()
     _build_starting_pieces()
