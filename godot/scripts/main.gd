@@ -1639,6 +1639,7 @@ func _enter_new_pawn(player: int, pawn: int) -> void:
     _play_sfx(390.0, 0.18)
     notice = "مهره وارد خانه شروع شد؛ نوبت اضافه داری، دوباره تاس بنداز"
     queue_redraw()
+    call_deferred("_net_publish_state")
 
 func _pawn_touched(point: Vector2) -> int:
     var best := -1
@@ -1690,6 +1691,7 @@ func _roll_dice() -> void:
             dice_value = 0
             notice = "این مهره با این عدد قابل حرکت نیست؛ نوبت بعدی"
             _finish_turn(false, 0)
+        call_deferred("_net_publish_state")
         return
     if dice_value == 6:
         entry_roll_available = true
@@ -1698,6 +1700,7 @@ func _roll_dice() -> void:
         notice = "شش آمد! مهره موردنظرت را لمس کن."
         dice_value = 0
         queue_redraw()
+        call_deferred("_net_publish_state")
         return
     notice = "عدد " + str(dice_value) + " آمد؛ مهره روشن را لمس کن"
     var can_move := false
@@ -1711,6 +1714,7 @@ func _roll_dice() -> void:
         _finish_turn(false, dice_value)
     else:
         queue_redraw()
+        call_deferred("_net_publish_state")
 
 func _move_pawn(player: int, pawn: int) -> void:
     if not _is_movable(player, pawn):
