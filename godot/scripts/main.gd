@@ -90,6 +90,9 @@ var sf_admin_hash := ""
 var sf_notice := ""
 var sf_selected_players := 2
 var sf_words: Dictionary = {}
+var sf_admin_category: OptionButton
+var sf_admin_word: LineEdit
+var sf_admin_save: Button
 
 func _ready() -> void:
     randomize()
@@ -990,6 +993,13 @@ func _sf_init() -> void:
     sf_layer.add_child(sf_root)
     for category in SF_CATEGORIES:
         sf_words[category] = SF_WORDS[category].duplicate()
+    var words_config := ConfigFile.new()
+    if words_config.load("user://sf_words.cfg") == OK:
+        for category in SF_CATEGORIES:
+            var saved: Array = words_config.get_value("words", category, [])
+            for word in saved:
+                if not sf_words[category].has(str(word)):
+                    sf_words[category].append(str(word))
     for i in range(SF_CATEGORIES.size()):
         var field := LineEdit.new()
         field.placeholder_text = "اینجا بنویس..."
@@ -1015,6 +1025,21 @@ func _sf_init() -> void:
     sf_admin_password.visible = false
     sf_root.add_child(sf_admin_password)
     sf_admin_password.text_submitted.connect(_sf_admin_login)
+    sf_admin_category = OptionButton.new()
+    sf_admin_category.add_theme_font_size_override("font_size", 20)
+    for category in SF_CATEGORIES:
+        sf_admin_category.add_item(category)
+    sf_root.add_child(sf_admin_category)
+    sf_admin_word = LineEdit.new()
+    sf_admin_word.placeholder_text = "کلمه جدید را وارد کن"
+    sf_admin_word.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+    sf_admin_word.add_theme_font_size_override("font_size", 20)
+    sf_root.add_child(sf_admin_word)
+    sf_admin_save = Button.new()
+    sf_admin_save.text = "ذخیره واژه در بانک"
+    sf_admin_save.add_theme_font_size_override("font_size", 19)
+    sf_root.add_child(sf_admin_save)
+    sf_admin_save.pressed.connect(_sf_add_word)
     _sf_sync_controls()
 
 func _sf_sync_controls() -> void:
@@ -1033,6 +1058,16 @@ func _sf_sync_controls() -> void:
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
+    var admin_active := screen == "sf_admin"
+    sf_admin_category.visible = admin_active
+    sf_admin_word.visible = admin_active
+    sf_admin_save.visible = admin_active
+    sf_admin_category.position = Vector2(62, 390)
+    sf_admin_category.size = Vector2(size.x - 124, 58)
+    sf_admin_word.position = Vector2(62, 475)
+    sf_admin_word.size = Vector2(size.x - 124, 58)
+    sf_admin_save.position = Vector2(62, 565)
+    sf_admin_save.size = Vector2(size.x - 124, 64)
 
 func _sf_open_setup() -> void:
     sf_selected_players = 2
@@ -1125,6 +1160,41 @@ func _sf_admin_login(value: String) -> void:
     queue_redraw()
     _sf_sync_controls()
 
+
+func _sf_word_count() -> int:
+    var total := 0
+    for category in SF_CATEGORIES:
+        total += sf_words[category].size()
+    return total
+
+func _sf_add_word() -> void:
+    var word := sf_admin_word.text.strip_edges()
+    if word.is_empty():
+        sf_notice = "اول یک واژه وارد کن"
+    else:
+        var category := SF_CATEGORIES[sf_admin_category.selected]
+        var normalized := _sf_normalize(word)
+        var exists := false
+        for known in sf_words[category]:
+            if _sf_normalize(str(known)) == normalized:
+                exists = true
+                break
+        if exists:
+            sf_notice = "این واژه از قبل در بانک هست"
+        else:
+            sf_words[category].append(word)
+            var config := ConfigFile.new()
+            for key in SF_CATEGORIES:
+                var custom: Array = []
+                for item in sf_words[key]:
+                    if not SF_WORDS[key].has(item):
+                        custom.append(item)
+                config.set_value("words", key, custom)
+            var save_error := config.save("user://sf_words.cfg")
+            sf_notice = "واژه به بانک اضافه شد" if save_error == OK else "ذخیره واژه ناموفق بود"
+            sf_admin_word.clear()
+    queue_redraw()
+
 func _draw_sf(size: Vector2) -> void:
     draw_rect(Rect2(Vector2.ZERO, size), Color("#26364a"))
     _text("‹ بازگشت", Rect2(18, 18, 130, 48), 20, GOLD)
@@ -1160,7 +1230,8 @@ func _draw_sf(size: Vector2) -> void:
         _text("برای اولین ورود یک رمز بساز؛ دفعات بعد همان رمز را وارد کن.", Rect2(65, 300, size.x - 130, 75), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin":
         _text("مدیریت بانک واژه", Rect2(70, 240, size.x - 140, 60), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        _text("افزودن واژه‌ها و دسته‌های بیشتر در نسخه بعدی", Rect2(70, 340, size.x - 140, 90), 19, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("دسته را انتخاب کن و واژه تازه را اضافه کن.", Rect2(65, 315, size.x - 130, 55), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("واژه‌های ثبت‌شده: " + str(_sf_word_count()), Rect2(65, 660, size.x - 130, 48), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_result":
         _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         for p in range(sf_players):
@@ -1200,8 +1271,7 @@ func _sf_handle_input(point: Vector2, size: Vector2) -> void:
         if Rect2(70, 700, size.x - 140, 70).has_point(point):
             _sf_begin_round()
     elif screen == "sf_admin":
-        sf_notice = "بانک واژه فعلاً از واژه‌های پایه داخل برنامه استفاده می‌کند"
-        queue_redraw()
+        pass
 
 func _pawn_touched_any(point: Vector2) -> int:
     var best := -1
