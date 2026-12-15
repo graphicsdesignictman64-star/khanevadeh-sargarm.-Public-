@@ -266,6 +266,7 @@ public class ShabneshinApp : MonoBehaviour
         bool canMove=ludoProgress[ludoTurn]>=0||ludoDice==6;
         if(!canMove)
         {
+            ludoRolled=false;
             DrawLudo();
             StartCoroutine(LudoSkip());
             return;
@@ -286,6 +287,8 @@ public class ShabneshinApp : MonoBehaviour
         if(ludoProgress[p]>24)
         {
             ludoProgress[p]-=ludoDice;
+            ludoRolled=false;
+            ludoTurn=(ludoTurn+1)%4;
             DrawLudo();return;
         }
         if(ludoProgress[p]<24)
