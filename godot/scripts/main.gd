@@ -258,9 +258,6 @@ func _draw() -> void:
     draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
     if screen == "home":
         _draw_home(size)
-    elif screen.begins_with("sf_"):
-        _sf_handle_input(point, size)
-        return
     elif screen == "tic_select":
         _draw_tic_select(size)
     elif screen == "tic":
@@ -875,6 +872,9 @@ func _input(event: InputEvent) -> void:
                     _sf_open_setup()
                 queue_redraw()
                 return
+    elif screen.begins_with("sf_"):
+        _sf_handle_input(point, size)
+        return
     elif screen == "tic_select":
         if point.y < 100 and point.x < 150:
             screen = "home"
@@ -1172,7 +1172,7 @@ func _sf_add_word() -> void:
     if word.is_empty():
         sf_notice = "اول یک واژه وارد کن"
     else:
-        var category := SF_CATEGORIES[sf_admin_category.selected]
+        var category: String = str(SF_CATEGORIES[sf_admin_category.selected])
         var normalized := _sf_normalize(word)
         var exists := false
         for known in sf_words[category]:
