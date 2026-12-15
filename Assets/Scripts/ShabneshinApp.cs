@@ -27,6 +27,17 @@ public class ShabneshinApp : MonoBehaviour
     string familyLetter;
     Text familyFeedback;
     bool familyScored;
+    int[] ludoProgress = { -1, -1, -1, -1 };
+    readonly int[] ludoStarts = { 0, 6, 12, 18 };
+    readonly Color[] ludoColors = { Coral, Blue, Mint, Violet };
+    int ludoTurn, ludoDice;
+    bool ludoRolled;
+    static readonly int[,] LudoTrack = {
+        {0,1},{0,2},{0,3},{0,4},{0,5},{0,6},
+        {1,6},{2,6},{3,6},{4,6},{5,6},{6,6},
+        {6,5},{6,4},{6,3},{6,2},{6,1},{6,0},
+        {5,0},{4,0},{3,0},{2,0},{1,0},{0,0}
+    };
     readonly string[] familyCategories = { "اسم", "فامیل", "شهر", "غذا", "حیوان" };
     readonly string[] familyLetters = { "ا","ب","پ","ت","ج","چ","د","ر","س","ش","ک","م","ن" };
     readonly string[] memoryIcons = { "🍉", "🌙", "⭐", "🎁", "❤️", "🍒", "🎈", "☀️" };
@@ -86,7 +97,7 @@ public class ShabneshinApp : MonoBehaviour
         Clear();Hero("شب‌نشین  ✦","بازی‌های دورهمی؛ ساده، شاد، آفلاین");
         var stat=Box("Stats",new Color32(49,57,96,255),94);Txt("🎮   "+played+" بازی انجام‌شده      •      📵 بدون اینترنت",24,Cream,stat.transform);
         Section("بازی‌های دورهمی");
-        GameCard("dice","منچ","۲ تا ۴ نفر",Coral,()=>Coming("منچ"));
+        GameCard("dice","منچ","۲ تا ۴ نفر • مهره و تاس",Coral,LudoStart);
         GameCard("tic","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
         GameCard("chess","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
         GameCard("pencil","اسم‌فامیل","۵ دسته • امتیازگیری",Violet,FamilyStart);
@@ -187,6 +198,116 @@ public class ShabneshinApp : MonoBehaviour
         }
         Count();
         familyFeedback.text="🏆 امتیاز: "+score+" از ۵۰\n"+correct+" جواب با حرف درست بود.\n"+details;
+    }
+
+
+    void LudoStart()
+    {
+        for(int i=0;i<4;i++)ludoProgress[i]=-1;
+        ludoTurn=0;ludoDice=0;ludoRolled=false;
+        DrawLudo();
+    }
+    int LudoCellOwner(int cell)
+    {
+        for(int p=0;p<4;p++)
+            if(ludoProgress[p]>=0&&ludoProgress[p]<24&&((ludoStarts[p]+ludoProgress[p])%24)==cell)return p;
+        return -1;
+    }
+    void DrawLudo()
+    {
+        Clear();
+        Hero("منچ  🎲","چهار نفره • نوبتی روی یک دستگاه");
+        Txt("نوبت بازیکن "+(ludoTurn+1)+"  •  "+(ludoRolled?"تاس: "+ludoDice:"تاس را بینداز"),29,ludoColors[ludoTurn],page);
+        var board=Box("Ludo Board",new Color32(48,54,92,255),760);
+        var grid=board.AddComponent<GridLayoutGroup>();
+        grid.padding=new RectOffset(14,14,14,14);grid.spacing=new Vector2(7,7);
+        grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=7;
+        grid.cellSize=new Vector2(132,94);grid.childAlignment=TextAnchor.MiddleCenter;
+        for(int i=0;i<49;i++)
+        {
+            int row=i/7,col=i%7,track=-1;
+            for(int t=0;t<24;t++)if(LudoTrack[t,0]==row&&LudoTrack[t,1]==col){track=t;break;}
+            var tile=new GameObject("Board Cell",typeof(Image),typeof(LayoutElement));
+            tile.transform.SetParent(board.transform,false);
+            var image=tile.GetComponent<Image>();
+            image.color=track>=0?new Color32(218,222,239,255):
+                ((row==3&&col==3)?new Color32(83,91,139,255):
+                ((row<2&&col<2)?new Color32(112,67,86,255):
+                (row<2&&col>4)?new Color32(58,91,139,255):
+                (row>4&&col<2)?new Color32(57,112,91,255):
+                (row>4&&col>4)?new Color32(103,77,145,255):new Color32(48,54,92,255)));
+            tile.GetComponent<LayoutElement>().preferredHeight=94;
+            if(track>=0)
+            {
+                int owner=LudoCellOwner(track);
+                string mark=owner>=0?"●":(track==0?"▲":track==6?"◆":track==12?"▼":track==18?"◆":"·");
+                Txt(mark,owner>=0?47:28,owner>=0?ludoColors[owner]:new Color32(105,111,143,255),tile.transform);
+            }
+            else if(row==3&&col==3)Txt("🏁",36,Gold,tile.transform);
+            else if((row<2&&col<2)||(row<2&&col>4)||(row>4&&col<2)||(row>4&&col>4))
+                Txt("●",28,new Color32(245,220,180,255),tile.transform);
+        }
+        var players=Box("Players",Card,180);
+        var pl=players.AddComponent<VerticalLayoutGroup>();pl.padding=new RectOffset(12,12,8,8);pl.spacing=0;
+        for(int p=0;p<4;p++)
+        {
+            string state=ludoProgress[p]<0?"در خانه":ludoProgress[p]>=24?"رسیده به پایان":"خانه "+(ludoProgress[p]+1);
+            Txt("●  بازیکن "+(p+1)+"   •   "+state,ludoTurn==p?27:23,ludoColors[p],players.transform,TextAnchor.MiddleRight);
+        }
+        if(!ludoRolled)Action("🎲   انداختن تاس",LudoRoll,new Color32(194,145,76,255));
+        else Action("مهره را حرکت بده  ➜",LudoMove,new Color32(78,145,120,255));
+        Action("شروع دوباره  ⟲",LudoStart,new Color32(80,94,149,255));
+        Back();
+    }
+    void LudoRoll()
+    {
+        if(ludoRolled)return;
+        ludoDice=UnityEngine.Random.Range(1,7);ludoRolled=true;
+        bool canMove=ludoProgress[ludoTurn]>=0||ludoDice==6;
+        if(!canMove)
+        {
+            DrawLudo();
+            StartCoroutine(LudoSkip());
+            return;
+        }
+        DrawLudo();
+    }
+    System.Collections.IEnumerator LudoSkip()
+    {
+        yield return new WaitForSeconds(1.15f);
+        ludoRolled=false;ludoTurn=(ludoTurn+1)%4;DrawLudo();
+    }
+    void LudoMove()
+    {
+        if(!ludoRolled)return;
+        int p=ludoTurn;
+        if(ludoProgress[p]<0)ludoProgress[p]=0;
+        else ludoProgress[p]+=ludoDice;
+        if(ludoProgress[p]>24)
+        {
+            ludoProgress[p]-=ludoDice;
+            DrawLudo();return;
+        }
+        if(ludoProgress[p]<24)
+        {
+            int cell=(ludoStarts[p]+ludoProgress[p])%24;
+            bool safe=cell==0||cell==6||cell==12||cell==18;
+            if(!safe)
+                for(int other=0;other<4;other++)
+                    if(other!=p&&ludoProgress[other]>=0&&ludoProgress[other]<24&&
+                       ((ludoStarts[other]+ludoProgress[other])%24)==cell)
+                        ludoProgress[other]=-1;
+        }
+        if(ludoProgress[p]>=24)
+        {
+            Count();DrawLudo();
+            Txt("🏆 بازیکن "+(p+1)+" برنده شد!",36,Gold,page);
+            return;
+        }
+        bool extra=ludoDice==6;
+        ludoRolled=false;
+        if(!extra)ludoTurn=(ludoTurn+1)%4;
+        DrawLudo();
     }
 
     void MemoryStart()
