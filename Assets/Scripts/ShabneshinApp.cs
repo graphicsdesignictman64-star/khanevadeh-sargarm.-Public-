@@ -23,6 +23,12 @@ public class ShabneshinApp : MonoBehaviour
     bool wordSolved;
     bool memoryBusy;
     Text memoryStatus;
+    InputField[] familyInputs = new InputField[5];
+    string familyLetter;
+    Text familyFeedback;
+    bool familyScored;
+    readonly string[] familyCategories = { "اسم", "فامیل", "شهر", "غذا", "حیوان" };
+    readonly string[] familyLetters = { "ا","ب","پ","ت","ج","چ","د","ر","س","ش","ک","م","ن" };
     readonly string[] memoryIcons = { "🍉", "🌙", "⭐", "🎁", "❤️", "🍒", "🎈", "☀️" };
     readonly string[] words={"انار","هندوانه","شمع","برف","کتاب","آجیل"};
     readonly string[] hints={"میوه‌ای سرخ و دانه‌دانه","سبز از بیرون، سرخ از درون","روشنایی کوچک شب‌های بلند","دانه‌های سفید زمستان","با ورق زدنش سفر می‌کنی","خوراکی محبوب دورهمی"};
@@ -83,7 +89,7 @@ public class ShabneshinApp : MonoBehaviour
         GameCard("dice","منچ","۲ تا ۴ نفر",Coral,()=>Coming("منچ"));
         GameCard("tic","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
         GameCard("chess","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
-        GameCard("pencil","اسم‌فامیل","چند نفر • خنده‌دار",Violet,()=>Coming("اسم‌فامیل"));
+        GameCard("pencil","اسم‌فامیل","۵ دسته • امتیازگیری",Violet,FamilyStart);
         Section("چالش‌های سریع");
         GameCard("search","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
         GameCard("wheel","گردونه خنده","جرئت‌های بامزه",new Color32(203,105,145,255),WheelStart);
@@ -127,6 +133,57 @@ public class ShabneshinApp : MonoBehaviour
         if(input.text.Trim()==answer){wordSolved=true;feedback.text="🎉 آفرین! جواب درست بود: "+answer;Count();}
         else if(tries>=3){wordSolved=true;feedback.text="جواب: "+answer+" بود!";Count();}
         else feedback.text="فرصت باقی‌مانده: "+(3-tries);
+    }
+
+
+    InputField MakeInput(string placeholder)
+    {
+        var root=Box("Family Answer",Cream,88);
+        var inputGo=root;
+        var field=inputGo.AddComponent<InputField>();
+        field.targetGraphic=inputGo.GetComponent<Image>();
+        var text=Txt("",27,Ink,inputGo.transform,TextAnchor.MiddleRight);
+        text.rectTransform.anchorMin=Vector2.zero;text.rectTransform.anchorMax=Vector2.one;
+        text.rectTransform.offsetMin=new Vector2(18,6);text.rectTransform.offsetMax=new Vector2(-18,-6);
+        var hintText=Txt(placeholder,24,new Color32(130,130,145,255),inputGo.transform,TextAnchor.MiddleRight);
+        hintText.rectTransform.anchorMin=Vector2.zero;hintText.rectTransform.anchorMax=Vector2.one;
+        hintText.rectTransform.offsetMin=new Vector2(18,6);hintText.rectTransform.offsetMax=new Vector2(-18,-6);
+        field.textComponent=text;field.placeholder=hintText;field.lineType=InputField.LineType.SingleLine;
+        return field;
+    }
+    void FamilyStart()
+    {
+        familyLetter=familyLetters[UnityEngine.Random.Range(0,familyLetters.Length)];
+        familyScored=false;
+        Clear();Hero("اسم‌فامیل  ✎","برای هر دسته یک جواب با حرف زیر بنویس");
+        var letterBox=Box("Letter",new Color32(77,65,123,255),125);
+        Txt("حرف این دور",23,Muted,letterBox.transform);
+        Txt(familyLetter,58,Gold,letterBox.transform);
+        for(int i=0;i<familyCategories.Length;i++)
+        {
+            Txt(familyCategories[i],25,Cream,page,TextAnchor.MiddleRight);
+            familyInputs[i]=MakeInput(familyCategories[i]+" با حرف "+familyLetter);
+        }
+        familyFeedback=Txt("هر جواب درست: ۱۰ امتیاز",25,Gold,page);
+        Action("ثبت جواب‌ها و محاسبه  ✓",FamilyScore,new Color32(78,145,120,255));
+        Action("حرف جدید  ⟳",FamilyStart,new Color32(82,98,155,255));
+        Back();
+    }
+    void FamilyScore()
+    {
+        if(familyScored)return;
+        familyScored=true;
+        int score=0,correct=0;
+        string details="";
+        for(int i=0;i<familyInputs.Length;i++)
+        {
+            string value=familyInputs[i].text.Trim();
+            bool valid=value.Length>0&&value.StartsWith(familyLetter,StringComparison.Ordinal);
+            if(valid){score+=10;correct++;}
+            details+=familyCategories[i]+": "+(valid?"۱۰":"۰")+"  ";
+        }
+        Count();
+        familyFeedback.text="🏆 امتیاز: "+score+" از ۵۰\n"+correct+" جواب با حرف درست بود.\n"+details;
     }
 
     void MemoryStart()
