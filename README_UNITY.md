@@ -14,7 +14,7 @@ A separate Unity implementation branch for the offline Persian party-game app.
 - Memory match: 16 shuffled cards, 8 pairs, mismatch reveal and local completion tracking.
 - Name & Family: random Persian letter, five answer categories and automatic local scoring.
 - Ludo: playable local four-player prototype with dice, turn rotation, start-on-six, captures, safe start squares and exact-finish rule; one pawn per player.
-- Chess is represented in the home UI; its move validation and game logic are not implemented yet.
+- Chess: local two-player 8×8 board with selectable pieces, basic pawn/rook/bishop/knight/queen/king movement, captures and automatic pawn promotion. This prototype does not yet enforce check, checkmate, castling or en passant.
 
 ## Open/build
 1. Open this folder with Unity 2022.3 LTS and Android Build Support (SDK/NDK + OpenJDK).
