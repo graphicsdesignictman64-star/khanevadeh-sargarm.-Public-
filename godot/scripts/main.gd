@@ -876,6 +876,7 @@ func _start_tic(board_size: int) -> void:
     tic_winning_cells.clear()
     screen = "tic"
     queue_redraw()
+    call_deferred("_net_publish_state")
 
 func _draw_tic(size: Vector2) -> void:
     _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
@@ -1166,8 +1167,6 @@ func _input(event: InputEvent) -> void:
                 return
         if screen == "ludo" and not network_active_slots.is_empty() and network_local_index >= 0 and network_active_slots[network_local_index] != current_player:
             return
-    call_deferred("_net_publish_state")
-
     var size := get_viewport_rect().size
     if screen == "home":
         var gap := 14.0
@@ -1194,6 +1193,8 @@ func _input(event: InputEvent) -> void:
         if point.y < 100 and point.x < 150:
             screen = "home"
             queue_redraw()
+        elif NetworkManager.is_connected_to_room() and not NetworkManager.is_host():
+            return
         return
     elif screen == "chess":
         if point.y < 105 and point.x < 165:
@@ -1210,6 +1211,7 @@ func _input(event: InputEvent) -> void:
             var file := clampi(int(local.x / cell), 0, 7)
             var rank := clampi(int(local.y / cell), 0, 7)
             _chess_tap(file, rank)
+            call_deferred("_net_publish_state")
             return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
@@ -1218,7 +1220,8 @@ func _input(event: InputEvent) -> void:
             return
         if tic_winner != 0 or tic_cells.count(0) == 0:
             if point.y > 1030 and point.y < 1175:
-                _start_tic(tic_size)
+                if not NetworkManager.is_connected_to_room() or NetworkManager.is_host():
+                    _start_tic(tic_size)
             return
         if tic_board_rect.has_point(point):
             var cell_w := tic_board_rect.size.x / float(tic_size)
@@ -1235,6 +1238,7 @@ func _input(event: InputEvent) -> void:
                 else:
                     tic_turn = 3 - tic_turn
                 queue_redraw()
+                call_deferred("_net_publish_state")
             return
     else:
         if point.y < 65 and point.x < 130:
@@ -1421,6 +1425,7 @@ func _sf_begin_round() -> void:
     sf_notice = "بازیکن اول، جواب‌هایت را بنویس"
     queue_redraw()
     _sf_sync_controls()
+    call_deferred("_net_publish_state")
 
 func _sf_submit() -> void:
     if NetworkManager.is_connected_to_room():
