@@ -32,6 +32,11 @@ public class ShabneshinApp : MonoBehaviour
     readonly Color[] ludoColors = { Coral, Blue, Mint, Violet };
     int ludoTurn, ludoDice;
     bool ludoRolled, ludoFinished;
+    char[,] chess = new char[8,8];
+    bool chessWhiteTurn;
+    int chessSelectedRow=-1, chessSelectedCol=-1;
+    Text chessStatus;
+    bool chessFinished;
     static readonly int[,] LudoTrack = {
         {0,1},{0,2},{0,3},{0,4},{0,5},{0,6},
         {1,6},{2,6},{3,6},{4,6},{5,6},{6,6},
@@ -99,7 +104,7 @@ public class ShabneshinApp : MonoBehaviour
         Section("بازی‌های دورهمی");
         GameCard("dice","منچ","۲ تا ۴ نفر • مهره و تاس",Coral,LudoStart);
         GameCard("tic","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
-        GameCard("chess","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
+        GameCard("chess","شطرنج","۲ نفر • صفحه ۸×۸",Mint,ChessStart);
         GameCard("pencil","اسم‌فامیل","۵ دسته • امتیازگیری",Violet,FamilyStart);
         Section("چالش‌های سریع");
         GameCard("search","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
@@ -200,6 +205,122 @@ public class ShabneshinApp : MonoBehaviour
         familyFeedback.text="🏆 امتیاز: "+score+" از ۵۰\n"+correct+" جواب با حرف درست بود.\n"+details;
     }
 
+
+
+    void ChessStart()
+    {
+        chess=new char[8,8];
+        string back="rnbqkbnr";
+        for(int c=0;c<8;c++)
+        {
+            chess[0,c]=back[c];chess[1,c]='p';
+            chess[6,c]='P';chess[7,c]=char.ToUpper(back[c]);
+        }
+        chessWhiteTurn=true;chessSelectedRow=-1;chessSelectedCol=-1;chessFinished=false;
+        DrawChess();
+    }
+    bool ChessWhite(char piece){return char.IsUpper(piece);}
+    string ChessGlyph(char p)
+    {
+        switch(char.ToLower(p))
+        {
+            case 'k':return ChessWhite(p)?"♔":"♚";
+            case 'q':return ChessWhite(p)?"♕":"♛";
+            case 'r':return ChessWhite(p)?"♖":"♜";
+            case 'b':return ChessWhite(p)?"♗":"♝";
+            case 'n':return ChessWhite(p)?"♘":"♞";
+            case 'p':return ChessWhite(p)?"♙":"♟";
+        }
+        return "";
+    }
+    void DrawChess()
+    {
+        Clear();
+        Hero("شطرنج  ♟","دونفره • حرکت مهره‌ها روی یک دستگاه");
+        chessStatus=Txt(chessFinished?"بازی تمام شد":(chessWhiteTurn?"نوبت سفید":"نوبت سیاه"),29,chessWhiteTurn?Cream:Gold,page);
+        var board=Box("Chess Board",new Color32(48,54,92,255),900);
+        var grid=board.AddComponent<GridLayoutGroup>();
+        grid.padding=new RectOffset(14,14,14,14);grid.spacing=new Vector2(3,3);
+        grid.constraint=GridLayoutGroup.Constraint.FixedColumnCount;grid.constraintCount=8;
+        grid.cellSize=new Vector2(112,105);grid.childAlignment=TextAnchor.MiddleCenter;
+        for(int row=0;row<8;row++)for(int col=0;col<8;col++)
+        {
+            int rr=row,cc=col;
+            var cell=new GameObject("Chess "+row+" "+col,typeof(Image),typeof(Button),typeof(LayoutElement));
+            cell.transform.SetParent(board.transform,false);
+            var img=cell.GetComponent<Image>();
+            bool selected=row==chessSelectedRow&&col==chessSelectedCol;
+            img.color=selected?new Color32(221,177,89,255):((row+col)%2==0?new Color32(221,211,190,255):new Color32(106,126,150,255));
+            cell.GetComponent<LayoutElement>().preferredHeight=105;
+            char piece=chess[row,col];
+            if(piece!='\0')Txt(ChessGlyph(piece),piece>='A'&&piece<='Z'?54:52,piece>='A'&&piece<='Z'?new Color32(34,40,59,255):new Color32(248,245,232,255),cell.transform);
+            else Txt(((row+col)%2==0?"·":" "),22,new Color32(100,105,125,255),cell.transform);
+            var b=cell.GetComponent<Button>();b.targetGraphic=img;b.interactable=!chessFinished;
+            b.onClick.AddListener(()=>ChessTap(rr,cc));
+        }
+        Action("شروع دوباره  ⟲",ChessStart,new Color32(80,94,149,255));
+        Back();
+    }
+    void ChessTap(int row,int col)
+    {
+        if(chessFinished)return;
+        char target=chess[row,col];
+        if(chessSelectedRow<0)
+        {
+            if(target=='\0'||ChessWhite(target)!=chessWhiteTurn)return;
+            chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
+        }
+        int sr=chessSelectedRow,sc=chessSelectedCol;
+        char moving=chess[sr,sc];
+        if(row==sr&&col==sc){chessSelectedRow=-1;chessSelectedCol=-1;DrawChess();return;}
+        if(target!='\0'&&ChessWhite(target)==chessWhiteTurn)
+        {
+            chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
+        }
+        if(!ChessMoveValid(sr,sc,row,col,moving))return;
+        bool capturedKing=char.ToLower(target)=='k';
+        chess[row,col]=moving;chess[sr,sc]='\0';
+        if(char.ToLower(moving)=='p'&&(row==0||row==7))chess[row,col]=chessWhiteTurn?'Q':'q';
+        chessSelectedRow=-1;chessSelectedCol=-1;
+        if(capturedKing)
+        {
+            chessFinished=true;Count();
+        }
+        else chessWhiteTurn=!chessWhiteTurn;
+        DrawChess();
+        if(capturedKing)Txt("🏆 شاه حریف گرفته شد؛ برنده: "+(chessWhiteTurn?"سفید":"سیاه"),30,Gold,page);
+    }
+    bool ChessMoveValid(int sr,int sc,int tr,int tc,char piece)
+    {
+        int dr=tr-sr,dc=tc-sc,adr=Math.Abs(dr),adc=Math.Abs(dc);
+        char kind=char.ToLower(piece);
+        if(dr==0&&dc==0)return false;
+        if(kind=='p')
+        {
+            int dir=ChessWhite(piece)?-1:1;
+            if(dc==0&&chess[tr,tc]=='\0')
+            {
+                if(dr==dir)return true;
+                int home=ChessWhite(piece)?6:1;
+                return sr==home&&dr==2*dir&&chess[sr+dir,sc]=='\0';
+            }
+            return adc==1&&dr==dir&&chess[tr,tc]!='\0'&&ChessWhite(chess[tr,tc])!=ChessWhite(piece);
+        }
+        if(kind=='n')return (adr==2&&adc==1)||(adr==1&&adc==2);
+        if(kind=='k')return adr<=1&&adc<=1;
+        bool straight=dr==0||dc==0,diagonal=adr==adc;
+        if(kind=='r'&&!straight)return false;
+        if(kind=='b'&&!diagonal)return false;
+        if(kind=='q'&&!straight&&!diagonal)return false;
+        if(kind!='r'&&kind!='b'&&kind!='q')return false;
+        int stepR=Math.Sign(dr),stepC=Math.Sign(dc),r=sr+stepR,c=sc+stepC;
+        while(r!=tr||c!=tc)
+        {
+            if(chess[r,c]!='\0')return false;
+            r+=stepR;c+=stepC;
+        }
+        return true;
+    }
 
     void LudoStart()
     {
