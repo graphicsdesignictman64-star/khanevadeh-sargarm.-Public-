@@ -37,6 +37,8 @@ public class ShabneshinApp : MonoBehaviour
     int chessSelectedRow=-1, chessSelectedCol=-1;
     Text chessStatus;
     bool chessFinished;
+    int epRow=-1, epCol=-1;
+    bool whiteKingMoved, blackKingMoved, whiteLeftRookMoved, whiteRightRookMoved, blackLeftRookMoved, blackRightRookMoved;
     static readonly int[,] LudoTrack = {
         {0,1},{0,2},{0,3},{0,4},{0,5},{0,6},
         {1,6},{2,6},{3,6},{4,6},{5,6},{6,6},
@@ -217,6 +219,8 @@ public class ShabneshinApp : MonoBehaviour
             chess[6,c]='P';chess[7,c]=char.ToUpper(back[c]);
         }
         chessWhiteTurn=true;chessSelectedRow=-1;chessSelectedCol=-1;chessFinished=false;
+        epRow=-1;epCol=-1;
+        whiteKingMoved=blackKingMoved=whiteLeftRookMoved=whiteRightRookMoved=blackLeftRookMoved=blackRightRookMoved=false;
         DrawChess();
     }
     bool ChessWhite(char piece){return char.IsUpper(piece);}
@@ -237,7 +241,7 @@ public class ShabneshinApp : MonoBehaviour
     {
         Clear();
         Hero("شطرنج  ♟","دونفره • حرکت مهره‌ها روی یک دستگاه");
-        chessStatus=Txt(chessFinished?"بازی تمام شد":(chessWhiteTurn?"نوبت سفید":"نوبت سیاه"),29,chessWhiteTurn?Cream:Gold,page);
+        chessStatus=Txt(chessFinished?"بازی تمام شد":(chessWhiteTurn?"نوبت سفید":"نوبت سیاه")+(ChessInCheck(chessWhiteTurn)?"  •  کیش!":""),29,chessWhiteTurn?Cream:Gold,page);
         var board=Box("Chess Board",new Color32(48,54,92,255),900);
         var grid=board.AddComponent<GridLayoutGroup>();
         grid.padding=new RectOffset(14,14,14,14);grid.spacing=new Vector2(3,3);
@@ -261,65 +265,155 @@ public class ShabneshinApp : MonoBehaviour
         Action("شروع دوباره  ⟲",ChessStart,new Color32(80,94,149,255));
         Back();
     }
+
     void ChessTap(int row,int col)
     {
         if(chessFinished)return;
         char target=chess[row,col];
         if(chessSelectedRow<0)
         {
-            if(target=='\0'||ChessWhite(target)!=chessWhiteTurn)return;
+            if(target=='\\0'||ChessWhite(target)!=chessWhiteTurn)return;
             chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
         }
         int sr=chessSelectedRow,sc=chessSelectedCol;
         char moving=chess[sr,sc];
         if(row==sr&&col==sc){chessSelectedRow=-1;chessSelectedCol=-1;DrawChess();return;}
-        if(target!='\0'&&ChessWhite(target)==chessWhiteTurn)
+        if(target!='\\0'&&ChessWhite(target)==chessWhiteTurn)
         {
             chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
         }
         if(!ChessMoveValid(sr,sc,row,col,moving))return;
-        bool capturedKing=char.ToLower(target)=='k';
-        chess[row,col]=moving;chess[sr,sc]='\0';
-        if(char.ToLower(moving)=='p'&&(row==0||row==7))chess[row,col]=chessWhiteTurn?'Q':'q';
+        bool white=ChessWhite(moving);
+        bool castle=char.ToLower(moving)=='k'&&Math.Abs(col-sc)==2;
+        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol)
+            chess[sr,col]='\\0';
+        if(castle)
+        {
+            int rookFrom=col>sc?7:0,rookTo=col>sc?col-1:col+1;
+            chess[row,rookTo]=chess[row,rookFrom];chess[row,rookFrom]='\\0';
+            if(white){if(rookFrom==0)whiteLeftRookMoved=true;else whiteRightRookMoved=true;}
+            else{if(rookFrom==0)blackLeftRookMoved=true;else blackRightRookMoved=true;}
+        }
+        if(char.ToLower(moving)=='k'){if(white)whiteKingMoved=true;else blackKingMoved=true;}
+        if(char.ToLower(moving)=='r')
+        {
+            if(white&&sr==7&&sc==0)whiteLeftRookMoved=true;
+            if(white&&sr==7&&sc==7)whiteRightRookMoved=true;
+            if(!white&&sr==0&&sc==0)blackLeftRookMoved=true;
+            if(!white&&sr==0&&sc==7)blackRightRookMoved=true;
+        }
+        epRow=-1;epCol=-1;
+        if(char.ToLower(moving)=='p'&&Math.Abs(row-sr)==2){epRow=(row+sr)/2;epCol=col;}
+        chess[row,col]=moving;chess[sr,sc]='\\0';
+        if(char.ToLower(moving)=='p'&&(row==0||row==7))chess[row,col]=white?'Q':'q';
         chessSelectedRow=-1;chessSelectedCol=-1;
-        if(capturedKing)
+        chessWhiteTurn=!chessWhiteTurn;
+        bool check=ChessInCheck(chessWhiteTurn);
+        bool hasMove=ChessHasLegalMove(chessWhiteTurn);
+        if(!hasMove)
         {
             chessFinished=true;Count();
+            DrawChess();
+            Txt(check?"🏆 کیش‌ومات! برنده: "+(white?"سفید":"سیاه"):"🤝 پات! بازی مساوی شد.",32,Gold,page);
+            return;
         }
-        else chessWhiteTurn=!chessWhiteTurn;
         DrawChess();
-        if(capturedKing)Txt("🏆 شاه حریف گرفته شد؛ برنده: "+(chessWhiteTurn?"سفید":"سیاه"),30,Gold,page);
     }
     bool ChessMoveValid(int sr,int sc,int tr,int tc,char piece)
     {
+        if(sr<0||sr>7||sc<0||sc>7||tr<0||tr>7||tc<0||tc>7)return false;
         int dr=tr-sr,dc=tc-sc,adr=Math.Abs(dr),adc=Math.Abs(dc);
         char kind=char.ToLower(piece);
+        if(piece=='\\0'||(chess[tr,tc]!='\\0'&&ChessWhite(chess[tr,tc])==ChessWhite(piece)))return false;
         if(dr==0&&dc==0)return false;
+        bool pseudo=false;
         if(kind=='p')
         {
-            int dir=ChessWhite(piece)?-1:1;
-            if(dc==0&&chess[tr,tc]=='\0')
-            {
-                if(dr==dir)return true;
-                int home=ChessWhite(piece)?6:1;
-                return sr==home&&dr==2*dir&&chess[sr+dir,sc]=='\0';
-            }
-            return adc==1&&dr==dir&&chess[tr,tc]!='\0'&&ChessWhite(chess[tr,tc])!=ChessWhite(piece);
+            int dir=ChessWhite(piece)?-1:1,home=ChessWhite(piece)?6:1;
+            if(dc==0&&chess[tr,tc]=='\\0')
+                pseudo=dr==dir||(sr==home&&dr==2*dir&&chess[sr+dir,sc]=='\\0');
+            else if(adc==1&&dr==dir)
+                pseudo=chess[tr,tc]!='\\0'||(tr==epRow&&tc==epCol);
         }
-        if(kind=='n')return (adr==2&&adc==1)||(adr==1&&adc==2);
-        if(kind=='k')return adr<=1&&adc<=1;
-        bool straight=dr==0||dc==0,diagonal=adr==adc;
-        if(kind=='r'&&!straight)return false;
-        if(kind=='b'&&!diagonal)return false;
-        if(kind=='q'&&!straight&&!diagonal)return false;
-        if(kind!='r'&&kind!='b'&&kind!='q')return false;
-        int stepR=Math.Sign(dr),stepC=Math.Sign(dc),r=sr+stepR,c=sc+stepC;
-        while(r!=tr||c!=tc)
+        else if(kind=='n')pseudo=(adr==2&&adc==1)||(adr==1&&adc==2);
+        else if(kind=='k')
         {
-            if(chess[r,c]!='\0')return false;
-            r+=stepR;c+=stepC;
+            pseudo=adr<=1&&adc<=1;
+            if(dr==0&&adc==2)
+            {
+                bool white=ChessWhite(piece);int home=white?7:0;
+                bool kingMoved=white?whiteKingMoved:blackKingMoved;
+                bool rookMoved=white?(tc>sc?whiteRightRookMoved:whiteLeftRookMoved):(tc>sc?blackRightRookMoved:blackLeftRookMoved);
+                int rookCol=tc>sc?7:0,step=tc>sc?1:-1;
+                pseudo=sr==home&&sc==4&&tr==home&&!kingMoved&&!rookMoved&&
+                    chess[home,rookCol]==(white?'R':'r');
+                for(int c=sc+step;pseudo&&c!=rookCol;c+=step)if(chess[home,c]!='\\0')pseudo=false;
+                if(pseudo&&(ChessSquareAttacked(home,4,!white)||ChessSquareAttacked(home,4+step,!white)||ChessSquareAttacked(home,4+2*step,!white)))pseudo=false;
+            }
         }
-        return true;
+        else
+        {
+            bool straight=dr==0||dc==0,diagonal=adr==adc;
+            if(kind=='r')pseudo=straight;
+            if(kind=='b')pseudo=diagonal;
+            if(kind=='q')pseudo=straight||diagonal;
+            if(pseudo)
+            {
+                int stepR=Math.Sign(dr),stepC=Math.Sign(dc),r=sr+stepR,c=sc+stepC;
+                while(r!=tr||c!=tc){if(chess[r,c]!='\\0'){pseudo=false;break;}r+=stepR;c+=stepC;}
+            }
+        }
+        if(!pseudo)return false;
+        char captured=chess[tr,tc];
+        char epCaptured='\\0';
+        if(kind=='p'&&sc!=tc&&captured=='\\0'&&tr==epRow&&tc==epCol)
+        {epCaptured=chess[sr,tc];chess[sr,tc]='\\0';}
+        chess[tr,tc]=piece;chess[sr,sc]='\\0';
+        bool safe=!ChessInCheck(ChessWhite(piece));
+        chess[sr,sc]=piece;chess[tr,tc]=captured;
+        if(epCaptured!='\\0')chess[sr,tc]=epCaptured;
+        return safe;
+    }
+    bool ChessInCheck(bool white)
+    {
+        int kr=-1,kc=-1;char king=white?'K':'k';
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)if(chess[r,c]==king){kr=r;kc=c;}
+        return kr<0||ChessSquareAttacked(kr,kc,!white);
+    }
+    bool ChessSquareAttacked(int row,int col,bool byWhite)
+    {
+        int pawnSourceRow=row+(byWhite?1:-1);
+        for(int dc=-1;dc<=1;dc+=2)
+        {
+            int c=col+dc;
+            if(pawnSourceRow>=0&&pawnSourceRow<8&&c>=0&&c<8&&chess[pawnSourceRow,c]==(byWhite?'P':'p'))return true;
+        }
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)
+        {
+            char p=chess[r,c];if(p=='\\0'||ChessWhite(p)!=byWhite)continue;
+            int dr=row-r,dc=col-c,adr=Math.Abs(dr),adc=Math.Abs(dc);
+            char k=char.ToLower(p);
+            if(k=='n'&&((adr==2&&adc==1)||(adr==1&&adc==2)))return true;
+            if(k=='k'&&adr<=1&&adc<=1)return true;
+            bool line=(dr==0||dc==0),diag=adr==adc;
+            if((k=='q'&&(line||diag))||(k=='r'&&line)||(k=='b'&&diag))
+            {
+                int sr=Math.Sign(dr),sc=Math.Sign(dc),rr=r+sr,cc=c+sc;bool clear=true;
+                while(rr!=row||cc!=col){if(chess[rr,cc]!='\\0'){clear=false;break;}rr+=sr;cc+=sc;}
+                if(clear)return true;
+            }
+        }
+        return false;
+    }
+    bool ChessHasLegalMove(bool white)
+    {
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)
+        {
+            char p=chess[r,c];if(p=='\\0'||ChessWhite(p)!=white)continue;
+            for(int tr=0;tr<8;tr++)for(int tc=0;tc<8;tc++)
+                if(ChessMoveValid(r,c,tr,tc,p))return true;
+        }
+        return false;
     }
 
     void LudoStart()
