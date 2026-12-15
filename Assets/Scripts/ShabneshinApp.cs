@@ -289,11 +289,11 @@ public class ShabneshinApp : MonoBehaviour
         if(!ChessMoveValid(sr,sc,row,col,moving))return;
         bool white=ChessWhite(moving);
         bool castle=char.ToLower(moving)=='k'&&Math.Abs(col-sc)==2;
-        bool enPassantCapture=char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol;
+        bool enPassantCapture=char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol;
         bool pawnMove=char.ToLower(moving)=='p';
-        bool capture=target!='\\0'||enPassantCapture;
-        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol)
-            chess[sr,col]='\\0';
+        bool capture=target!='\0'||enPassantCapture;
+        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol)
+            chess[sr,col]='\0';
         if(castle)
         {
             int rookFrom=col>sc?7:0,rookTo=col>sc?col-1:col+1;
@@ -437,7 +437,7 @@ public class ShabneshinApp : MonoBehaviour
     string ChessPositionKey()
     {
         string key="";
-        for(int r=0;r<8;r++)for(int c=0;c<8;c++)key+=chess[r,c]=='\\0'?'.':chess[r,c];
+        for(int r=0;r<8;r++)for(int c=0;c<8;c++)key+=chess[r,c]=='\0'?'.':chess[r,c];
         key+=chessWhiteTurn?'w':'b';
         key+=whiteKingMoved?'1':'0';key+=blackKingMoved?'1':'0';
         key+=whiteLeftRookMoved?'1':'0';key+=whiteRightRookMoved?'1':'0';
@@ -457,7 +457,7 @@ public class ShabneshinApp : MonoBehaviour
         int bishopColor=-1;bool sameBishopColor=true;
         for(int r=0;r<8;r++)for(int c=0;c<8;c++)
         {
-            char p=chess[r,c];if(p=='\\0'||char.ToLower(p)=='k')continue;
+            char p=chess[r,c];if(p=='\0'||char.ToLower(p)=='k')continue;
             char kind=char.ToLower(p);
             if(kind=='b')
             {
