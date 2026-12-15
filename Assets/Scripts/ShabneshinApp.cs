@@ -31,7 +31,7 @@ public class ShabneshinApp : MonoBehaviour
     readonly int[] ludoStarts = { 0, 6, 12, 18 };
     readonly Color[] ludoColors = { Coral, Blue, Mint, Violet };
     int ludoTurn, ludoDice;
-    bool ludoRolled;
+    bool ludoRolled, ludoFinished;
     static readonly int[,] LudoTrack = {
         {0,1},{0,2},{0,3},{0,4},{0,5},{0,6},
         {1,6},{2,6},{3,6},{4,6},{5,6},{6,6},
@@ -204,7 +204,7 @@ public class ShabneshinApp : MonoBehaviour
     void LudoStart()
     {
         for(int i=0;i<4;i++)ludoProgress[i]=-1;
-        ludoTurn=0;ludoDice=0;ludoRolled=false;
+        ludoTurn=0;ludoDice=0;ludoRolled=false;ludoFinished=false;
         DrawLudo();
     }
     int LudoCellOwner(int cell)
@@ -254,14 +254,17 @@ public class ShabneshinApp : MonoBehaviour
             string state=ludoProgress[p]<0?"در خانه":ludoProgress[p]>=24?"رسیده به پایان":"خانه "+(ludoProgress[p]+1);
             Txt("●  بازیکن "+(p+1)+"   •   "+state,ludoTurn==p?27:23,ludoColors[p],players.transform,TextAnchor.MiddleRight);
         }
-        if(!ludoRolled)Action("🎲   انداختن تاس",LudoRoll,new Color32(194,145,76,255));
-        else Action("مهره را حرکت بده  ➜",LudoMove,new Color32(78,145,120,255));
+        if(!ludoFinished)
+        {
+            if(!ludoRolled)Action("🎲   انداختن تاس",LudoRoll,new Color32(194,145,76,255));
+            else Action("مهره را حرکت بده  ➜",LudoMove,new Color32(78,145,120,255));
+        }
         Action("شروع دوباره  ⟲",LudoStart,new Color32(80,94,149,255));
         Back();
     }
     void LudoRoll()
     {
-        if(ludoRolled)return;
+        if(ludoRolled||ludoFinished)return;
         ludoDice=UnityEngine.Random.Range(1,7);ludoRolled=true;
         bool canMove=ludoProgress[ludoTurn]>=0||ludoDice==6;
         if(!canMove)
@@ -303,7 +306,7 @@ public class ShabneshinApp : MonoBehaviour
         }
         if(ludoProgress[p]>=24)
         {
-            Count();DrawLudo();
+            ludoFinished=true;Count();DrawLudo();
             Txt("🏆 بازیکن "+(p+1)+" برنده شد!",36,Gold,page);
             return;
         }
