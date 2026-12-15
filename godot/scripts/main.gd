@@ -37,6 +37,15 @@ var network_host_button: Button
 var network_join_button: Button
 var network_close_button: Button
 var network_status_label: Label
+var network_name_input: LineEdit
+var network_game_option: OptionButton
+var network_start_game_button: Button
+var network_color_option: OptionButton
+var network_color_button: Button
+var network_lobby_label: Label
+var sf_network_submitted := false
+var sf_network_waiting := false
+var sf_network_names: Array = []
 var current_player := 0
 var player_count := 4
 var blockades_enabled := true
@@ -125,6 +134,8 @@ func _ready() -> void:
     _create_tic_select_controls()
     _create_network_controls()
     NetworkManager.game_state_received.connect(_net_apply_state)
+    NetworkManager.lobby_updated.connect(_net_lobby_updated)
+    NetworkManager.sf_submissions_ready.connect(_sf_network_round_ready)
     _sf_init()
     var board_scene: PackedScene = load("res://scenes/board_3d.tscn")
     board_3d = board_scene.instantiate()
@@ -140,6 +151,10 @@ func _create_network_controls() -> void:
     network_root = Control.new()
     network_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     network_layer.add_child(network_root)
+    network_name_input = LineEdit.new()
+    network_name_input.placeholder_text = "نام بازیکن"
+    network_name_input.text = NetworkManager.local_player_name
+    network_root.add_child(network_name_input)
     network_host_button = Button.new()
     network_host_button.text = "ساخت اتاق"
     network_root.add_child(network_host_button)
@@ -154,11 +169,34 @@ func _create_network_controls() -> void:
     network_close_button = Button.new()
     network_close_button.text = "قطع اتصال"
     network_root.add_child(network_close_button)
+    network_game_option = OptionButton.new()
+    network_game_option.add_item("منچ")
+    network_game_option.add_item("دوز")
+    network_game_option.add_item("شطرنج")
+    network_game_option.add_item("اسم‌وفامیل")
+    network_root.add_child(network_game_option)
+    network_start_game_button = Button.new()
+    network_start_game_button.text = "انتخاب بازی و ادامه"
+    network_root.add_child(network_start_game_button)
+    network_color_option = OptionButton.new()
+    for color_name in ["قرمز","آبی","سبز","زرد","بنفش","نارنجی","فیروزه‌ای","صورتی","قهوه‌ای","خاکستری"]:
+        network_color_option.add_item(color_name)
+    network_root.add_child(network_color_option)
+    network_color_button = Button.new()
+    network_color_button.text = "انتخاب رنگ من"
+    network_root.add_child(network_color_button)
+    network_lobby_label = Label.new()
+    network_lobby_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    network_lobby_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    network_root.add_child(network_lobby_label)
     network_status_label = Label.new()
     network_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
     network_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
     network_root.add_child(network_status_label)
+    network_name_input.text_submitted.connect(func(value: String): NetworkManager.set_local_player_name(value))
+    network_name_input.focus_exited.connect(func(): NetworkManager.set_local_player_name(network_name_input.text))
     network_host_button.pressed.connect(func():
+        NetworkManager.set_local_player_name(network_name_input.text)
         var err: Error = NetworkManager.host_room()
         if err == OK:
             network_status_label.text = "اتاق ساخته شد؛ گوشی‌های دیگر می‌توانند آن را پیدا کنند."
@@ -170,6 +208,11 @@ func _create_network_controls() -> void:
             NetworkManager.connect_to_room(NetworkManager.discovered_rooms[index])
     )
     network_close_button.pressed.connect(func(): NetworkManager.close_room())
+    network_start_game_button.pressed.connect(func():
+        var game_ids := ["ludo","tic","chess","sf"]
+        NetworkManager.host_select_game(game_ids[network_game_option.selected])
+    )
+    network_color_button.pressed.connect(func(): NetworkManager.select_local_color(network_color_option.selected))
     NetworkManager.status_changed.connect(func(message: String): network_status_label.text = message)
     NetworkManager.rooms_updated.connect(_network_rooms_updated)
     _sync_network_controls()
@@ -192,6 +235,8 @@ func _sync_network_controls() -> void:
     var size := get_viewport_rect().size
     var active := screen == "network"
     network_root.visible = active
+    network_name_input.position = Vector2(36, 235)
+    network_name_input.size = Vector2(size.x - 72, 56)
     network_host_button.position = Vector2(36, 330)
     network_host_button.size = Vector2(size.x - 72, 64)
     network_rooms_option.position = Vector2(36, 420)
@@ -211,6 +256,55 @@ func _draw_network(size: Vector2) -> void:
     _text("هر دو گوشی به یک وای‌فای یا هات‌اسپات وصل باشند.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _text("یک اتاق بساز یا اتاق‌های پیدا‌شده را انتخاب کن؛ نیازی به واردکردن IP نیست.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     _text("وضعیت: " + NetworkManager.connection_status, Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _net_lobby_updated(lobby: Dictionary) -> void:
+    var names: Array = []
+    var order: Array = lobby.get("order", [])
+    var profiles: Dictionary = lobby.get("players", {})
+    var colors: Dictionary = lobby.get("colors", {})
+    var color_names := ["قرمز","آبی","سبز","زرد","بنفش","نارنجی","فیروزه‌ای","صورتی","قهوه‌ای","خاکستری"]
+    sf_network_names.clear()
+    for id in order:
+        var profile: Dictionary = profiles.get(id, {})
+        var player_name := str(profile.get("name", "بازیکن"))
+        sf_network_names.append(player_name)
+        var color_id := int(colors.get(id, -1))
+        var suffix := " — " + color_names[color_id] if color_id >= 0 and color_id < color_names.size() else " — در انتظار انتخاب رنگ"
+        names.append(player_name + suffix)
+    network_lobby_label.text = "بازیکنان: " + "، ".join(names)
+    var my_id := multiplayer.get_unique_id()
+    var turn_id := int(lobby.get("color_turn", -1))
+    network_color_button.disabled = turn_id != my_id
+    network_start_game_button.disabled = not NetworkManager.is_host()
+    var game_id := str(lobby.get("game", ""))
+    if not game_id.is_empty() and turn_id == -1:
+        var screen_map := {"ludo":"ludo","tic":"tic_select","chess":"chess","sf":"sf_setup"}
+        if screen_map.has(game_id) and screen != screen_map[game_id]:
+            if game_id == "ludo":
+                screen = "ludo"
+                _new_game()
+            elif game_id == "tic":
+                screen = "tic_select"
+            elif game_id == "chess":
+                _start_chess()
+            elif game_id == "sf":
+                _sf_open_setup()
+        queue_redraw()
+
+func _sf_network_round_ready(rows: Array) -> void:
+    sf_answers = rows.duplicate(true)
+    sf_players = rows.size()
+    sf_scores.clear()
+    for i in range(sf_players):
+        sf_scores.append(0)
+    _sf_score_round()
+    screen = "sf_result"
+    sf_network_waiting = false
+    sf_network_submitted = false
+    sf_notice = "پاسخ همه بازیکنان ثبت شد؛ امتیازدهی یک بار انجام شد"
+    NetworkManager.publish_sf_results(sf_scores)
+    queue_redraw()
+    _sf_sync_controls()
 
 func _net_publish_state() -> void:
     if not NetworkManager.is_connected_to_room():
@@ -1238,24 +1332,40 @@ func _sf_begin_round() -> void:
             row.append("")
         sf_answers.append(row)
         sf_scores.append(0)
+    sf_network_submitted = false
+    sf_network_waiting = false
     for field in sf_fields:
         field.text = ""
+        field.editable = true
     screen = "sf_entry"
     sf_notice = "بازیکن اول، جواب‌هایت را بنویس"
     queue_redraw()
     _sf_sync_controls()
 
 func _sf_submit() -> void:
-    for i in range(SF_CATEGORIES.size()):
-        sf_answers[sf_player_index][i] = sf_fields[i].text.strip_edges()
-        sf_fields[i].text = ""
-    sf_player_index += 1
-    if sf_player_index < sf_players:
-        sf_notice = "نوبت بازیکن " + str(sf_player_index + 1)
+    if NetworkManager.is_connected_to_room():
+        if sf_network_submitted:
+            return
+        var my_answers: Array = []
+        for i in range(SF_CATEGORIES.size()):
+            my_answers.append(sf_fields[i].text.strip_edges())
+            sf_fields[i].editable = false
+        sf_network_submitted = true
+        sf_network_waiting = true
+        NetworkManager.submit_sf_answers(my_answers, sf_letter)
+        sf_notice = "برگه ثبت شد؛ منتظر پاسخ بقیه بازیکنان بمان"
+        screen = "sf_wait"
     else:
-        _sf_score_round()
-        screen = "sf_result"
-        sf_notice = "برگه‌ها بررسی شدند"
+        for i in range(SF_CATEGORIES.size()):
+            sf_answers[sf_player_index][i] = sf_fields[i].text.strip_edges()
+            sf_fields[i].text = ""
+        sf_player_index += 1
+        if sf_player_index < sf_players:
+            sf_notice = "نوبت بازیکن " + str(sf_player_index + 1)
+        else:
+            _sf_score_round()
+            screen = "sf_result"
+            sf_notice = "برگه‌ها بررسی شدند"
     queue_redraw()
     _sf_sync_controls()
 
@@ -1372,11 +1482,15 @@ func _draw_sf(size: Vector2) -> void:
         _text("مدیریت بانک واژه", Rect2(70, 240, size.x - 140, 60), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         _text("دسته را انتخاب کن و واژه تازه را اضافه کن.", Rect2(65, 315, size.x - 130, 55), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
         _text("واژه‌های ثبت‌شده: " + str(_sf_word_count()), Rect2(65, 660, size.x - 130, 48), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+    elif screen == "sf_wait":
+        _text("پاسخ شما ثبت شد", Rect2(70, 300, size.x - 140, 70), 28, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("تا ثبت پاسخ همه بازیکنان صبر کن.", Rect2(70, 390, size.x - 140, 70), 21, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_result":
         _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         for p in range(sf_players):
             var y := 310 + p * 90
-            _text("بازیکن " + str(p + 1) + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, 55), 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+            var result_name := str(sf_network_names[p]) if NetworkManager.is_connected_to_room() and p < sf_network_names.size() else "بازیکن " + str(p + 1)
+            _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, 55), 22, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         _panel(Rect2(70, 700, size.x - 140, 70), Color("#d6e4d6"), 8)
         _text("دور بعد", Rect2(70, 700, size.x - 140, 70), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     _text(sf_notice, Rect2(40, size.y - 78, size.x - 80, 48), 16, Color("#fff4df"), HORIZONTAL_ALIGNMENT_CENTER)
