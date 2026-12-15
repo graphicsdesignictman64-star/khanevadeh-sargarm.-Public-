@@ -36,8 +36,7 @@ var capture_bonus_enabled := false
 var entry_roll_available := false
 var six_choice_pending := false
 var entering_pawn := false
-var enter_choice_rect := Rect2()
-var move_choice_rect := Rect2()
+var bonus_move_pawn := -1
 var dice_value := 0
 var pawn_steps: Array = []
 var notice := "یک بازی را انتخاب کن"
@@ -160,6 +159,7 @@ func _new_game() -> void:
     entry_roll_available = false
     six_choice_pending = false
     entering_pawn = false
+    bonus_move_pawn = -1
     notice = "تاس را لمس کن"
 
 func _draw() -> void:
@@ -221,23 +221,6 @@ func _draw_ludo(size: Vector2) -> void:
     var dice_hint := "تاس را لمس کن" if dice_value == 0 else "عدد " + str(dice_value) + " — مهره را انتخاب کن"
     _panel(die_rect, Color("#243b5b"), 22)
     _text(dice_hint, die_rect.grow(-5), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    enter_choice_rect = Rect2(24, die_y + 116, size.x * 0.5 - 34, 58)
-    move_choice_rect = Rect2(size.x * 0.5 + 10, die_y + 116, size.x * 0.5 - 34, 58)
-    if six_choice_pending:
-        var has_home_pawn := false
-        var has_movable_pawn := false
-        for pawn_index in range(4):
-            if pawn_steps[current_player][pawn_index] == -1:
-                has_home_pawn = true
-            elif pawn_steps[current_player][pawn_index] < FINISH_STEP:
-                has_movable_pawn = true
-        _panel(enter_choice_rect, Color("#28724f") if has_home_pawn else Color("#344253"), 16)
-        _text("ورود مهره جدید", enter_choice_rect.grow(-3), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _panel(move_choice_rect, Color("#315f91") if has_movable_pawn else Color("#344253"), 16)
-        _text("حرکت مهره‌های بازی", move_choice_rect.grow(-3), 20, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    else:
-        enter_choice_rect = Rect2()
-        move_choice_rect = Rect2()
     _text(notice, Rect2(14, size.y - 50, size.x - 28, 36), 18, Color("#c1cee0"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_board_2d() -> void:
@@ -389,8 +372,8 @@ func _is_movable(player: int, pawn: int) -> bool:
     if step == FINISH_STEP:
         return false
     if step == -1:
-        return entering_pawn
-    return step + dice_value <= FINISH_STEP and _move_path_clear(player, pawn, dice_value)
+        return entering_pawn and dice_value == 0
+    return dice_value > 0 and step + dice_value <= FINISH_STEP and _move_path_clear(player, pawn, dice_value)
 
 func _text(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, valign: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER) -> void:
     var font: Font = ui_font if ui_font != null else ThemeDB.fallback_font
@@ -462,34 +445,6 @@ func _input(event: InputEvent) -> void:
                 capture_bonus_enabled = not capture_bonus_enabled
                 queue_redraw()
             return
-        if six_choice_pending and enter_choice_rect.has_point(point):
-            var has_home_pawn := false
-            for pawn_index in range(4):
-                if pawn_steps[current_player][pawn_index] == -1:
-                    has_home_pawn = true
-            if has_home_pawn:
-                six_choice_pending = false
-                entering_pawn = true
-                dice_value = 0
-                notice = "یکی از مهره‌های محوطه خودت را برای ورود لمس کن"
-            else:
-                notice = "مهره‌ای در محوطه شروع نداری"
-            queue_redraw()
-            return
-        if six_choice_pending and move_choice_rect.has_point(point):
-            var has_movable_pawn := false
-            for pawn_index in range(4):
-                if pawn_steps[current_player][pawn_index] >= 0 and pawn_steps[current_player][pawn_index] < FINISH_STEP:
-                    has_movable_pawn = true
-            if has_movable_pawn:
-                six_choice_pending = false
-                entering_pawn = false
-                entry_roll_available = false
-                notice = "برای تعیین تعداد حرکت دوباره تاس بینداز"
-            else:
-                notice = "مهره‌ای برای حرکت نداری؛ مهره جدید را وارد کن"
-            queue_redraw()
-            return
         if die_rect.has_point(point):
             if dice_value == 0 and not six_choice_pending and not entering_pawn:
                 _roll_dice()
@@ -499,6 +454,23 @@ func _input(event: InputEvent) -> void:
             var board_center := board_rect.size * 0.5
             if dice_value == 0 and local_point.distance_to(board_center) < cell_size * 1.15:
                 _roll_dice()
+                return
+            if six_choice_pending:
+                var home_pawn := _home_pawn_touched(point)
+                if home_pawn >= 0:
+                    six_choice_pending = false
+                    _enter_new_pawn(current_player, home_pawn)
+                    return
+                var selected_pawn := _pawn_touched_any(point)
+                if selected_pawn >= 0 and pawn_steps[current_player][selected_pawn] >= 0 and pawn_steps[current_player][selected_pawn] < FINISH_STEP:
+                    six_choice_pending = false
+                    bonus_move_pawn = selected_pawn
+                    notice = "مهره انتخاب شد؛ تاس دوباره برای تعداد حرکت"
+                    queue_redraw()
+                    _roll_dice()
+                else:
+                    notice = "مهره خودت را لمس کن: مهره خانه برای ورود یا مهره مسیر برای حرکت"
+                    queue_redraw()
                 return
             if entering_pawn:
                 var home_pawn := _home_pawn_touched(point)
@@ -513,6 +485,27 @@ func _input(event: InputEvent) -> void:
             else:
                 notice = "یکی از مهره‌های روشن را لمس کن"
                 queue_redraw()
+
+func _pawn_touched_any(point: Vector2) -> int:
+    var best := -1
+    var best_distance := cell_size * 1.5
+    for pawn in range(4):
+        var step: int = pawn_steps[current_player][pawn]
+        if step < 0 or step >= FINISH_STEP:
+            continue
+        var projected: Vector2 = board_3d.get_pawn_screen_position(current_player, pawn) if board_3d != null else Vector2.ZERO
+        var center: Vector2
+        if board_3d != null and board_viewport != null:
+            center = board_rect.position + Vector2(projected.x / 720.0 * board_rect.size.x, projected.y / 720.0 * board_rect.size.y)
+        elif step < TRACK_STEPS:
+            center = _grid_center(TRACK[_route_index_for_step(current_player, step)])
+        else:
+            center = _grid_center(HOME_LANES[current_player][step - TRACK_STEPS])
+        var distance := center.distance_to(point)
+        if distance < best_distance:
+            best_distance = distance
+            best = pawn
+    return best
 
 func _home_pawn_touched(point: Vector2) -> int:
     var best := -1
@@ -578,12 +571,21 @@ func _roll_dice() -> void:
         board_3d.set_dice_value(dice_value)
     _play_sfx(520.0 + float(dice_value) * 85.0, 0.28)
     rolling = false
+    if bonus_move_pawn >= 0:
+        var chosen_pawn := bonus_move_pawn
+        bonus_move_pawn = -1
+        if _is_movable(current_player, chosen_pawn):
+            await _move_pawn(current_player, chosen_pawn)
+        else:
+            dice_value = 0
+            notice = "این مهره با این عدد قابل حرکت نیست؛ نوبت بعدی"
+            _finish_turn(false, 0)
+        return
     if dice_value == 6:
-        # The player chooses to enter a fresh pawn or roll again to move one already in play.
         entry_roll_available = true
         six_choice_pending = true
         entering_pawn = false
-        notice = "شش آمد! انتخاب کن: مهره جدید وارد کنی یا مهره‌ای را حرکت بدهی."
+        notice = "شش آمد! مهره موردنظرت را لمس کن."
         dice_value = 0
         queue_redraw()
         return
@@ -605,16 +607,9 @@ func _move_pawn(player: int, pawn: int) -> void:
         return
     moving = true
     var rolled_value := dice_value
-    var old_step: int = pawn_steps[player][pawn]
-    if old_step == -1:
-        pawn_steps[player][pawn] = 0
-        _play_sfx(390.0, 0.18)
-    for i in range(dice_value):
+    for i in range(rolled_value):
         pawn_steps[player][pawn] += 1
         _play_sfx(300.0 + float((pawn_steps[player][pawn] % 4) * 35), 0.045)
-        queue_redraw()
-        await get_tree().create_timer(0.12).timeout
-    if old_step == -1:
         queue_redraw()
         await get_tree().create_timer(0.12).timeout
     var captured_count := _capture_if_needed(player, pawn)
