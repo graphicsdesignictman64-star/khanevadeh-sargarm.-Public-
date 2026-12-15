@@ -42,12 +42,15 @@ var moving := false
 var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
+var ui_font: FontFile
 var sfx_player: AudioStreamPlayer
 var board_viewport: SubViewport
 var board_3d: Node3D
 
 func _ready() -> void:
     randomize()
+    if ResourceLoader.exists("res://fonts/Vazirmatn-Bold.ttf"):
+        ui_font = load("res://fonts/Vazirmatn-Bold.ttf") as FontFile
     sfx_player = AudioStreamPlayer.new()
     sfx_player.volume_db = 0.0
     sfx_player.bus = "Master"
@@ -367,7 +370,7 @@ func _is_movable(player: int, pawn: int) -> bool:
     return step + dice_value <= FINISH_STEP and _move_path_clear(player, pawn, dice_value)
 
 func _text(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT, valign: VerticalAlignment = VERTICAL_ALIGNMENT_CENTER) -> void:
-    var font := ThemeDB.fallback_font
+    var font: Font = ui_font if ui_font != null else ThemeDB.fallback_font
     var y := rect.position.y + (rect.size.y - size) * 0.5 + size
     var baseline := Vector2(rect.position.x, y)
     draw_string_outline(font, baseline, value, align, rect.size.x, size, 2, Color("#07111f"))
