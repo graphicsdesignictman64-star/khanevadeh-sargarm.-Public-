@@ -37,18 +37,65 @@ public class MainActivity extends Activity {
         c.setOnClickListener(v->action.run());LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(5,5,5,9);parent.addView(c,cp);
     }
     void home(){
-        base("شب‌نشین");
-        TextView hero=text("وقتشه دورهم بازی کنیم!\nچهار بازی ساده برای رقابت و خنده",19,Color.rgb(54,48,72));
-        hero.setMinHeight(142);hero.setLineSpacing(7,1.1f);hero.setBackground(gradient(Color.rgb(255,224,174),Color.rgb(255,196,145),22));hero.setElevation(2);
-        LinearLayout.LayoutParams h=new LinearLayout.LayoutParams(-1,-2);h.setMargins(0,0,0,18);root.addView(hero,h);
-        TextView label=text("بازی‌ها",19,Color.rgb(39,49,78));label.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);root.addView(label);
+        base("🌙  شب‌نشین");
+        root.setPadding(16,16,16,30);
+        root.setBackground(gradient(Color.rgb(19,25,48),Color.rgb(39,35,68),0));
+        TextView brand=text("شب‌نشین",31,Color.rgb(255,220,157));
+        brand.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        brand.setPadding(8,8,8,2);
+        root.addView(brand,new LinearLayout.LayoutParams(-1,58));
+        TextView tagline=text("دورهمی از اینجا قشنگ‌تر می‌شه ✨\nبخند، رقابت کن، خاطره بساز!",17,Color.WHITE);
+        tagline.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);
+        tagline.setMinHeight(92);
+        tagline.setBackground(gradient(Color.rgb(102,72,126),Color.rgb(55,58,103),22));
+        LinearLayout.LayoutParams tp=new LinearLayout.LayoutParams(-1,-2);tp.setMargins(0,4,0,16);root.addView(tagline,tp);
+        int played=getPreferences(0).getInt("played",0);
+        int best=getPreferences(0).getInt("best",0);
+        LinearLayout stats=new LinearLayout(this);stats.setOrientation(0);
+        TextView s1=text("🎮  "+played+"\nبازی انجام‌شده",14,Color.WHITE);
+        TextView s2=text("🏆  "+best+"\nبهترین امتیاز",14,Color.WHITE);
+        s1.setBackground(gradient(Color.rgb(55,67,103),Color.rgb(42,52,84),16));
+        s2.setBackground(gradient(Color.rgb(55,67,103),Color.rgb(42,52,84),16));
+        LinearLayout.LayoutParams st=new LinearLayout.LayoutParams(0,76,1);st.setMargins(3,0,3,12);stats.addView(s1,st);stats.addView(s2,st);root.addView(stats);
+        TextView label=text("بازی‌های دورهمی",20,Color.rgb(255,220,157));label.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);root.addView(label);
         LinearLayout row1=new LinearLayout(this);row1.setOrientation(0);
         gameCard(row1,"🎲","منچ","۲ تا ۴ نفر",Color.rgb(224,94,83),()->ludoSetup());
         gameCard(row1,"⭕","دوز","۲ نفر",Color.rgb(78,133,190),()->tic());root.addView(row1);
         LinearLayout row2=new LinearLayout(this);row2.setOrientation(0);
         gameCard(row2,"♟","شطرنج","۲ نفر",Color.rgb(79,142,111),()->chessStart());
         gameCard(row2,"✍","اسم‌فامیل","دورهمی",Color.rgb(160,112,180),()->nameFamily());root.addView(row2);
-        gap();panel("🎨 طراحی تازه • تجربة آزمایشی آفلاین روی یک گوشی");
+        TextView quick=text("چالش‌های سریع",20,Color.rgb(255,220,157));quick.setGravity(Gravity.RIGHT|Gravity.CENTER_VERTICAL);root.addView(quick);
+        addButton("🧩  حدس کلمه  •  تک‌نفره و آفلاین",()->wordGuess());
+        addButton("⚡  مسابقه سرعت عمل",()->speedQuiz());
+        addButton("🎡  گردونه جرئت و خنده",()->partyWheel());
+        TextView foot=text("بدون اینترنت • مناسب شب‌های دورهمی",13,Color.rgb(204,199,220));root.addView(foot);
+    }
+    void savePlayed(int score){android.content.SharedPreferences p=getPreferences(0);p.edit().putInt("played",p.getInt("played",0)+1).putInt("best",Math.max(p.getInt("best",0),score)).apply();}
+    void wordGuess(){
+        String[][] data={{"انار","میوه‌ای سرخ و دانه‌دانه، نماد شب یلدا"},{"هندوانه","میوه‌ای بزرگ و سبز با داخل قرمز"},{"شمع","روشنایی کوچک و گرم روی میز"},{"برف","دانه‌های سفید و سرد زمستانی"},{"کتاب","چیزی که با خواندنش سفر می‌کنی"}};
+        int ix=random.nextInt(data.length);final int[] tries={0};
+        base("🧩 حدس کلمه");
+        panel("راهنما: "+data[ix][1]);
+        EditText answer=new EditText(this);answer.setSingleLine(true);answer.setTextColor(cream);answer.setHint("حدست رو اینجا بنویس");answer.setGravity(Gravity.CENTER);answer.setTextSize(20);answer.setBackground(shape(Color.WHITE,16));root.addView(answer,new LinearLayout.LayoutParams(-1,58));
+        TextView result=text("سه فرصت داری!",16,Color.WHITE);root.addView(result);
+        addButton("بررسی جواب",()->{tries[0]++;String a=answer.getText().toString().trim();if(a.equals(data[ix][0])){savePlayed(Math.max(10,40-(tries[0]-1)*10));result.setText("🎉 آفرین! درست حدس زدی: "+data[ix][0]);}else if(tries[0]>=3){result.setText("جواب: "+data[ix][0]+" بود!");savePlayed(0);}else result.setText("این یکی نبود؛ "+(3-tries[0])+" فرصت دیگه داری.");});
+        addButton("کلمه بعدی",()->wordGuess());addButton("خانه",()->home());
+    }
+    void speedQuiz(){
+        String[] q={"کدام‌یک میوه شب یلداست؟","در دوز چند مهره برای هر بازیکن داریم؟","کدام فصل بعد از پاییز می‌آید؟"};
+        String[][] opts={{"انار","خیار","هویج"},{"۳","۵","۹"},{"بهار","زمستان","تابستان"}};
+        int[] correct={0,2,1};int ix=random.nextInt(q.length);
+        base("⚡ مسابقه سرعت عمل");panel(q[ix]);
+        TextView result=text("فقط یک جواب درسته؛ سریع انتخاب کن!",16,cream);root.addView(result);
+        for(int i=0;i<3;i++){final int k=i;addButton(opts[ix][i],()->{boolean ok=k==correct[ix];result.setText(ok?"⚡ درست گفتی! امتیاز گرفتی.":"😄 این بار نه! جواب درست: "+opts[ix][correct[ix]]);savePlayed(ok?10:0);});}
+        addButton("سؤال بعدی",()->speedQuiz());addButton("خانه",()->home());
+    }
+    void partyWheel(){
+        String[] tasks={"با صدای گوینده اخبار حرف بزن!","یک خاطره خنده‌دار تعریف کن.","اسم سه میوه با «ا» بگو.","۱۰ ثانیه بدون خندیدن نگاه کن!","یک نفر را با تعریف بامزه خوشحال کن.","یک شعر کوتاه بخوان!"};
+        base("🎡 گردونه دورهمی");
+        TextView prize=text("نوبت کیه؟\nگردونه رو بچرخون!",21,Color.WHITE);prize.setMinHeight(170);prize.setBackground(gradient(Color.rgb(115,72,132),Color.rgb(62,68,119),24));root.addView(prize);
+        addButton("چرخوندن گردونه 🎯",()->{prize.setText("🎉 چالش تو:\n"+tasks[random.nextInt(tasks.length)]);});
+        addButton("خانه",()->home());
     }
     void tic(){Arrays.fill(cells,0);ticTurn=1;ticOver=false;drawTic();}
     void drawTic(){base("بازی دوز");panel(ticOver?"بازی تمام شد":"نوبت: "+(ticTurn==1?"❌ بازیکن اول":"⭕ بازیکن دوم"));for(int r=0;r<3;r++){LinearLayout row=new LinearLayout(this);for(int c=0;c<3;c++){final int ix=r*3+c;Button b=btn(cells[ix]==0?" ":cells[ix]==1?"❌":"⭕",()->ticMove(ix));b.setTextSize(28);row.addView(b,new LinearLayout.LayoutParams(0,88,1));}root.addView(row);}addButton("شروع دوباره",()->tic());addButton("بازگشت به خانه",()->home());}
