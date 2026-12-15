@@ -49,6 +49,11 @@ var ui_font: FontFile
 var sfx_player: AudioStreamPlayer
 var board_viewport: SubViewport
 var board_3d: Node3D
+var tic_size := 3
+var tic_cells: Array = []
+var tic_turn := 1
+var tic_winner := 0
+var tic_board_rect := Rect2()
 
 func _ready() -> void:
     randomize()
@@ -169,6 +174,10 @@ func _draw() -> void:
     draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
     if screen == "home":
         _draw_home(size)
+    elif screen == "tic_select":
+        _draw_tic_select(size)
+    elif screen == "tic":
+        _draw_tic(size)
     else:
         _draw_ludo(size)
 
@@ -224,6 +233,87 @@ func _draw_ludo(size: Vector2) -> void:
     var notice_rect := Rect2(14, size.y - 62, size.x - 28, 48)
     _panel(notice_rect, Color("#1b2b46"), 15)
     _text(notice, notice_rect.grow(-5), 23, Color("#f1f5ff"), HORIZONTAL_ALIGNMENT_CENTER)
+
+
+func _draw_tic_select(size: Vector2) -> void:
+    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
+    _text("انتخاب اندازه دوز", Rect2(24, 130, size.x - 48, 62), 38, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("قبل از شروع، صفحه بازی را انتخاب کن", Rect2(24, 200, size.x - 48, 44), 21, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    var option_w := (size.x - 72.0) / 2.0
+    var small_rect := Rect2(24, 420, option_w, 210)
+    var large_rect := Rect2(48 + option_w, 420, option_w, 210)
+    _panel(small_rect, Color("#263f60"), 24)
+    _panel(large_rect, Color("#263f60"), 24)
+    _text("دوز کوچک", small_rect.grow(-12), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۳ × ۳", Rect2(small_rect.position.x, 500, option_w, 56), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۳ مهره پشت سر هم", Rect2(small_rect.position.x + 5, 565, option_w - 10, 38), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دوز بزرگ", large_rect.grow(-12), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۵ × ۵", Rect2(large_rect.position.x, 500, option_w, 56), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۴ مهره پشت سر هم", Rect2(large_rect.position.x + 5, 565, option_w - 10, 38), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, 700, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _start_tic(board_size: int) -> void:
+    tic_size = board_size
+    tic_cells.clear()
+    for i in range(board_size * board_size):
+        tic_cells.append(0)
+    tic_turn = 1
+    tic_winner = 0
+    screen = "tic"
+    queue_redraw()
+
+func _draw_tic(size: Vector2) -> void:
+    _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
+    _text("دوز " + str(tic_size) + " × " + str(tic_size), Rect2(180, 22, size.x - 360, 48), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    if tic_winner == 1:
+        _text("بازیکن X برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    elif tic_winner == 2:
+        _text("بازیکن O برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    elif tic_winner == 3:
+        _text("بازی مساوی شد", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    else:
+        _text("نوبت بازیکن " + ("X" if tic_turn == 1 else "O"), Rect2(24, 100, size.x - 48, 58), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    var side := minf(size.x - 64.0, size.y * 0.66)
+    tic_board_rect = Rect2((size.x - side) * 0.5, 260, side, side)
+    _panel(tic_board_rect.grow(9), Color("#263f60"), 16)
+    var cell_w := side / float(tic_size)
+    for row in range(tic_size):
+        for col in range(tic_size):
+            var rect := Rect2(tic_board_rect.position + Vector2(col, row) * cell_w, Vector2.ONE * cell_w)
+            draw_rect(rect, Color("#f7edda"), true)
+            draw_rect(rect, Color("#405775"), false, 2.5)
+            var mark: int = tic_cells[row * tic_size + col]
+            if mark == 1:
+                var inset := cell_w * 0.25
+                draw_line(rect.position + Vector2(inset, inset), rect.end - Vector2(inset, inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
+                draw_line(Vector2(rect.end.x - inset, rect.position.y + inset), Vector2(rect.position.x + inset, rect.end.y - inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
+            elif mark == 2:
+                draw_arc(rect.get_center(), cell_w * 0.29, 0, TAU, 48, Color("#2677c9"), maxf(5.0, cell_w * 0.075), true)
+    if tic_winner != 0:
+        _panel(Rect2(90, 1060, size.x - 180, 100), Color("#31506b"), 20)
+        _text("شروع دوباره", Rect2(100, 1070, size.x - 200, 80), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    else:
+        _text("برای گذاشتن X یا O خانه‌ای خالی را لمس کن", Rect2(24, 1090, size.x - 48, 54), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _tic_has_won(row: int, col: int, player: int) -> bool:
+    var target := 3 if tic_size == 3 else 4
+    var directions := [Vector2i(1, 0), Vector2i(0, 1), Vector2i(1, 1), Vector2i(1, -1)]
+    for direction in directions:
+        var count := 1
+        for sign in [-1, 1]:
+            var r := row
+            var c := col
+            while true:
+                r += direction.y * sign
+                c += direction.x * sign
+                if r < 0 or r >= tic_size or c < 0 or c >= tic_size:
+                    break
+                if tic_cells[r * tic_size + c] != player:
+                    break
+                count += 1
+        if count >= target:
+            return true
+    return false
 
 func _draw_board_2d() -> void:
     _panel(board_rect.grow(5.0), Color("#704b35"), 18)
@@ -419,10 +509,47 @@ func _input(event: InputEvent) -> void:
                 if i == 0:
                     screen = "ludo"
                     _new_game()
+                elif i == 1:
+                    screen = "tic_select"
                 else:
                     notice = "این بازی در مرحله بعد اضافه می‌شود"
                 queue_redraw()
                 return
+    elif screen == "tic_select":
+        if point.y < 100 and point.x < 150:
+            screen = "home"
+        else:
+            var option_w := (size.x - 72.0) / 2.0
+            if Rect2(24, 420, option_w, 210).has_point(point):
+                _start_tic(3)
+            elif Rect2(48 + option_w, 420, option_w, 210).has_point(point):
+                _start_tic(5)
+        queue_redraw()
+        return
+    elif screen == "tic":
+        if point.y < 95 and point.x < 150:
+            screen = "tic_select"
+            queue_redraw()
+            return
+        if tic_winner != 0 or tic_cells.count(0) == 0:
+            if point.y > 1030 and point.y < 1175:
+                _start_tic(tic_size)
+            return
+        if tic_board_rect.has_point(point):
+            var cell_w := tic_board_rect.size.x / float(tic_size)
+            var col := clampi(int((point.x - tic_board_rect.position.x) / cell_w), 0, tic_size - 1)
+            var row := clampi(int((point.y - tic_board_rect.position.y) / cell_w), 0, tic_size - 1)
+            var index := row * tic_size + col
+            if tic_cells[index] == 0:
+                tic_cells[index] = tic_turn
+                if _tic_has_won(row, col, tic_turn):
+                    tic_winner = tic_turn
+                elif tic_cells.count(0) == 0:
+                    tic_winner = 3
+                else:
+                    tic_turn = 3 - tic_turn
+                queue_redraw()
+            return
     else:
         if point.y < 65 and point.x < 130:
             screen = "home"
