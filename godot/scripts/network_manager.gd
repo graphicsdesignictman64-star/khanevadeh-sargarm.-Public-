@@ -30,6 +30,7 @@ var player_profiles: Dictionary = {}
 var selected_colors: Dictionary = {}
 var color_turn_index := 0
 var sf_submissions: Dictionary = {}
+var sf_round_locked := false
 
 func _ready() -> void:
     multiplayer.peer_connected.connect(_on_peer_connected)
@@ -85,6 +86,7 @@ func host_room(port: int = DEFAULT_PORT) -> Error:
     selected_game = ""
     color_turn_index = 0
     sf_submissions.clear()
+    sf_round_locked = false
     discovery_socket = PacketPeerUDP.new()
     var discovery_error := discovery_socket.bind(DISCOVERY_PORT, "*")
     if discovery_error != OK:
@@ -291,6 +293,7 @@ func host_select_game(game_id: String) -> bool:
     selected_colors.clear()
     color_turn_index = 0
     sf_submissions.clear()
+    sf_round_locked = false
     _broadcast_lobby()
     return true
 
@@ -338,21 +341,29 @@ func _submit_sf_answers(answers: Array, letter: String) -> void:
         _host_receive_sf_answers(multiplayer.get_remote_sender_id(), answers, letter)
 
 func _host_receive_sf_answers(peer_id: int, answers: Array, letter: String) -> void:
-    if not is_host() or sf_submissions.has(peer_id) or letter != str(last_state.get("sf_letter", letter)):
+    if not is_host() or sf_round_locked or sf_submissions.has(peer_id) or letter != str(last_state.get("sf_letter", letter)):
         return
     sf_submissions[peer_id] = answers.duplicate(true)
     if sf_submissions.size() >= player_order.size():
+        sf_round_locked = true
         var rows: Array = []
         for id in player_order:
             if sf_submissions.has(id):
                 rows.append(sf_submissions[id])
         sf_submissions_ready.emit(rows)
 
+func begin_sf_round(letter: String) -> void:
+    if not is_host():
+        return
+    sf_submissions.clear()
+    sf_round_locked = false
+    last_state["sf_letter"] = letter
+
 func publish_sf_results(scores: Array) -> void:
     if not is_host():
         return
+    sf_round_locked = true
     _sf_results.rpc(scores)
-    sf_submissions.clear()
 
 @rpc("authority", "call_remote", "reliable")
 func _sf_results(scores: Array) -> void:
