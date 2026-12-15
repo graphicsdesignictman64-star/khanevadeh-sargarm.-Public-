@@ -291,7 +291,10 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
         if screen_map.has(game_id) and screen != screen_map[game_id]:
             if game_id == "ludo":
                 screen = "ludo"
+                player_count = order.size()
                 _new_game()
+                if not network_active_slots.is_empty():
+                    current_player = network_active_slots[0]
             elif game_id == "tic":
                 screen = "tic_select"
             elif game_id == "chess":
@@ -317,6 +320,8 @@ func _sf_network_round_ready(rows: Array) -> void:
 
 func _net_publish_state() -> void:
     if not NetworkManager.is_connected_to_room():
+        return
+    if not NetworkManager.is_host() and screen.begins_with("sf_"):
         return
     var state := {
         "screen": screen,
@@ -354,8 +359,15 @@ func _net_apply_state(state: Dictionary) -> void:
     for key in ["pawn_steps", "tic_cells", "tic_winning_cells", "chess_board", "sf_answers", "sf_scores"]:
         if state.has(key):
             set(key, state[key].duplicate(true))
+    if state.get("screen", "") == "sf_entry":
+        sf_network_submitted = false
+        sf_network_waiting = false
+        for field in sf_fields:
+            field.editable = true
+            field.clear()
     chess_selected = Vector2i(-1, -1)
     chess_legal_targets.clear()
+    _sf_sync_controls()
     queue_redraw()
 
 func _create_tic_select_controls() -> void:
@@ -1640,6 +1652,7 @@ func _roll_dice() -> void:
         board_3d.set_dice_value(dice_value)
     _play_sfx(520.0 + float(dice_value) * 85.0, 0.28)
     rolling = false
+    call_deferred("_net_publish_state")
     if bonus_move_pawn >= 0:
         var chosen_pawn := bonus_move_pawn
         bonus_move_pawn = -1
@@ -1692,8 +1705,10 @@ func _move_pawn(player: int, pawn: int) -> void:
     if won:
         notice = "بازیکن " + PLAYER_NAMES[player] + " برنده شد!"
         queue_redraw()
+        call_deferred("_net_publish_state")
         return
     _finish_turn(true, rolled_value, captured_count > 0)
+    call_deferred("_net_publish_state")
 
 func _capture_if_needed(player: int, pawn: int) -> int:
     var step: int = pawn_steps[player][pawn]
