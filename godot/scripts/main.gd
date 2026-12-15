@@ -291,7 +291,7 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
             network_chess_white_index = player_index
         if active_game == "tic" and color_id == 0:
             network_tic_x_index = player_index
-        var suffix := " — " + color_names[color_id] if color_id >= 0 and color_id < color_names.size() else " — در انتظار انتخاب رنگ"
+        var suffix: String = " — " + str(color_names[color_id]) if color_id >= 0 and color_id < color_names.size() else " — در انتظار انتخاب رنگ"
         names.append(player_name + suffix)
         if color_id >= 0 and color_id < 4:
             network_active_slots.append(color_id)
@@ -591,7 +591,7 @@ func _draw_ludo(size: Vector2) -> void:
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
-    var current_name := network_slot_names[current_player] if NetworkManager.is_connected_to_room() and current_player < network_slot_names.size() else PLAYER_NAMES[current_player]
+    var current_name: String = str(network_slot_names[current_player]) if NetworkManager.is_connected_to_room() and current_player < network_slot_names.size() else str(PLAYER_NAMES[current_player])
     _text("نوبت " + current_name, Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     for i in range(3):
         var player_rect := _ludo_player_control_rect(i, size)
