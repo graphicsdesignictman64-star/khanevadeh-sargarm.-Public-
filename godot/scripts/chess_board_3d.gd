@@ -9,7 +9,7 @@ var piece_nodes: Array = []
 
 func _ready() -> void:
     camera_size = 15.0
-    camera_position = Vector3(0, 24, 7.5)
+    camera_position = Vector3(0, 24, 0)
     super._ready()
     _build_board()
     _build_starting_pieces()
