@@ -281,6 +281,16 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
             network_active_slots.append(color_id)
             network_slot_names[color_id] = player_name
     network_lobby_label.text = "بازیکنان: " + "، ".join(names)
+    var game_id_for_colors := str(lobby.get("game", ""))
+    var color_limit := 10
+    if game_id_for_colors == "ludo":
+        color_limit = 4
+    elif game_id_for_colors == "chess" or game_id_for_colors == "tic":
+        color_limit = 2
+    network_color_option.clear()
+    for color_index in range(color_limit):
+        network_color_option.add_item(color_names[color_index], color_index)
+        network_color_option.set_item_disabled(color_index, colors.values().has(color_index))
     var my_id := multiplayer.get_unique_id()
     var turn_id := int(lobby.get("color_turn", -1))
     network_color_button.disabled = turn_id != my_id
