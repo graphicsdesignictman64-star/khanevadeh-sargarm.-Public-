@@ -542,7 +542,7 @@ func _input(event: InputEvent) -> void:
     var point := Vector2.ZERO
     var pressed := false
     if event is InputEventScreenTouch and event.pressed:
-        point = make_input_local(event).position
+        point = event.position
         pressed = true
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         point = make_input_local(event).position
