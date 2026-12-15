@@ -5,11 +5,12 @@ android {
     namespace = "ir.familyfun.app"
     compileSdk = 35
     defaultConfig {
-        applicationId = "ir.familyfun.app"
+        // Unique package ID keeps Shabneshin install/update identity separate from Family Fun.
+        applicationId = "ir.shabneshin.app"
         minSdk = 23
-        targetSdk = 28
-        versionCode = 3
-        versionName = "0.3.0"
+        targetSdk = 35
+        versionCode = 1
+        versionName = "1.0.0"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
