@@ -55,6 +55,10 @@ var tic_turn := 1
 var tic_winner := 0
 var tic_winning_cells: Array = []
 var tic_board_rect := Rect2()
+var tic_select_layer: CanvasLayer
+var tic_select_root: Control
+var tic_small_button: Button
+var tic_large_button: Button
 
 func _ready() -> void:
     randomize()
@@ -71,11 +75,54 @@ func _ready() -> void:
     board_viewport.render_target_update_mode = SubViewport.UPDATE_ALWAYS
     board_viewport.own_world_3d = true
     add_child(board_viewport)
+    _create_tic_select_controls()
     var board_scene: PackedScene = load("res://scenes/board_3d.tscn")
     board_3d = board_scene.instantiate()
     board_viewport.add_child(board_3d)
     _new_game()
     queue_redraw()
+
+func _create_tic_select_controls() -> void:
+    tic_select_layer = CanvasLayer.new()
+    tic_select_layer.layer = 20
+    add_child(tic_select_layer)
+    tic_select_root = Control.new()
+    tic_select_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    tic_select_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tic_select_layer.add_child(tic_select_root)
+    tic_small_button = Button.new()
+    tic_large_button = Button.new()
+    for button in [tic_small_button, tic_large_button]:
+        button.text = ""
+        button.flat = true
+        button.focus_mode = Control.FOCUS_NONE
+        button.mouse_filter = Control.MOUSE_FILTER_STOP
+        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+        button.modulate = Color(1, 1, 1, 0)
+        tic_select_root.add_child(button)
+    tic_small_button.pressed.connect(func(): _start_tic(3))
+    tic_large_button.pressed.connect(func(): _start_tic(5))
+    _sync_tic_select_controls()
+
+func _sync_tic_select_controls() -> void:
+    if tic_select_root == null:
+        return
+    var size := get_viewport_rect().size
+    var small_rect := _tic_select_small_rect(size)
+    var large_rect := _tic_select_large_rect(size)
+    tic_small_button.position = small_rect.position
+    tic_small_button.size = small_rect.size
+    tic_large_button.position = large_rect.position
+    tic_large_button.size = large_rect.size
+    var active := screen == "tic_select"
+    tic_small_button.visible = active
+    tic_large_button.visible = active
+
+func _process(_delta: float) -> void:
+    _sync_tic_select_controls()
 
 func _play_sfx(frequency: float, duration: float = 0.11) -> void:
     if sfx_player == null:
@@ -570,12 +617,7 @@ func _input(event: InputEvent) -> void:
     elif screen == "tic_select":
         if point.y < 100 and point.x < 150:
             screen = "home"
-        else:
-            if _tic_select_small_rect(size).has_point(point):
-                _start_tic(3)
-            elif _tic_select_large_rect(size).has_point(point):
-                _start_tic(5)
-        queue_redraw()
+            queue_redraw()
         return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
