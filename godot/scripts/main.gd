@@ -205,22 +205,36 @@ func _draw_home(size: Vector2) -> void:
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
     _text("نسخه آزمایشی بازی محلی", Rect2(34, size.y - 76, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
+func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
+    var gap := 8.0
+    var width := (size.x - 32.0 - gap * 2.0) / 3.0
+    return Rect2(16.0 + index * (width + gap), 116.0, width, 42.0)
+
+func _ludo_option_rect(index: int, size: Vector2) -> Rect2:
+    var gap := 12.0
+    var width := (size.x - 48.0 - gap) / 2.0
+    return Rect2(24.0 + index * (width + gap), 166.0, width, 42.0)
+
 func _draw_ludo(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 115, 38), 18, GOLD)
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
     _text("نوبت " + PLAYER_NAMES[current_player], Rect2(64, 72, size.x - 88, 34), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    var control_y := 114.0
-    var control_w := (size.x - 32.0) / 5.0
-    var control_labels := ["۲ نفر", "۳ نفر", "۴ نفر", "سد: " + ("روشن" if blockades_enabled else "خاموش"), "پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش")]
-    for i in range(5):
-        var control_rect := Rect2(16.0 + i * control_w, control_y, control_w - 3.0, 30.0)
-        _panel(control_rect, (Color("#527b9c") if i < 3 and i + 2 == player_count else (Color("#31506b") if i < 3 else Color("#385044"))), 9)
-        _text(control_labels[i], control_rect.grow(-2), 14, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    for i in range(3):
+        var player_rect := _ludo_player_control_rect(i, size)
+        var selected := i + 2 == player_count
+        _panel(player_rect, Color("#527b9c") if selected else Color("#31506b"), 13)
+        _text(["۲ بازیکن", "۳ بازیکن", "۴ بازیکن"][i], player_rect.grow(-3), 20, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    var blockade_rect := _ludo_option_rect(0, size)
+    var capture_rect := _ludo_option_rect(1, size)
+    _panel(blockade_rect, Color("#38634e") if blockades_enabled else Color("#34465c"), 13)
+    _panel(capture_rect, Color("#38634e") if capture_bonus_enabled else Color("#34465c"), 13)
+    _text("سد: " + ("روشن" if blockades_enabled else "خاموش"), blockade_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش"), capture_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
-    var board_size := minf(size.x - 32.0, size.y * 0.535)
-    board_rect = Rect2((size.x - board_size) * 0.5, 150, board_size, board_size)
+    var board_size := minf(size.x - 32.0, size.y * 0.49)
+    board_rect = Rect2((size.x - board_size) * 0.5, 218, board_size, board_size)
     cell_size = board_size / 15.0
     # The Ludo play surface is rendered by the reusable real 3D stage.
     if board_viewport != null and board_3d != null:
@@ -237,16 +251,12 @@ func _draw_ludo(size: Vector2) -> void:
 
 
 func _tic_select_small_rect(size: Vector2) -> Rect2:
-    var option_w := (size.x - 72.0) / 2.0
-    var card_y := size.y * 0.36
-    var card_h := minf(230.0, size.y * 0.25)
-    return Rect2(24.0, card_y, option_w, card_h)
+    var card_h := minf(180.0, size.y * 0.15)
+    return Rect2(24.0, size.y * 0.34, size.x - 48.0, card_h)
 
 func _tic_select_large_rect(size: Vector2) -> Rect2:
-    var option_w := (size.x - 72.0) / 2.0
-    var card_y := size.y * 0.36
-    var card_h := minf(230.0, size.y * 0.25)
-    return Rect2(48.0 + option_w, card_y, option_w, card_h)
+    var small_rect := _tic_select_small_rect(size)
+    return Rect2(24.0, small_rect.end.y + 22.0, size.x - 48.0, small_rect.size.y)
 
 func _draw_tic_select(size: Vector2) -> void:
     var small_rect := _tic_select_small_rect(size)
@@ -256,13 +266,13 @@ func _draw_tic_select(size: Vector2) -> void:
     _text("قبل از شروع، صفحه بازی را انتخاب کن", Rect2(24, size.y * 0.22, size.x - 48, 44), 21, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(small_rect, Color("#263f60"), 24)
     _panel(large_rect, Color("#263f60"), 24)
-    _text("دوز کوچک", Rect2(small_rect.position.x + 4, small_rect.position.y + 22, small_rect.size.x - 8, 48), 27, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۳ × ۳", Rect2(small_rect.position.x, small_rect.position.y + 82, small_rect.size.x, 52), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۳ مهره پشت سر هم", Rect2(small_rect.position.x + 4, small_rect.position.y + 145, small_rect.size.x - 8, 42), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("دوز بزرگ", Rect2(large_rect.position.x + 4, large_rect.position.y + 22, large_rect.size.x - 8, 48), 27, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۵ × ۵", Rect2(large_rect.position.x, large_rect.position.y + 82, large_rect.size.x, 52), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۴ مهره پشت سر هم", Rect2(large_rect.position.x + 4, large_rect.position.y + 145, large_rect.size.x - 8, 42), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, size.y * 0.68, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دوز کوچک", Rect2(small_rect.position.x + 8, small_rect.position.y + 12, small_rect.size.x - 16, 44), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۳ × ۳  |  ۳ مهره پشت سر هم", Rect2(small_rect.position.x + 8, small_rect.position.y + 66, small_rect.size.x - 16, 54), 25, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("برای شروع لمس کن", Rect2(small_rect.position.x + 8, small_rect.position.y + 124, small_rect.size.x - 16, 38), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دوز بزرگ", Rect2(large_rect.position.x + 8, large_rect.position.y + 12, large_rect.size.x - 16, 44), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۵ × ۵  |  ۴ مهره پشت سر هم", Rect2(large_rect.position.x + 8, large_rect.position.y + 66, large_rect.size.x - 16, 54), 25, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("برای شروع لمس کن", Rect2(large_rect.position.x + 8, large_rect.position.y + 124, large_rect.size.x - 16, 38), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, large_rect.end.y + 18, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _start_tic(board_size: int) -> void:
     tic_size = board_size
@@ -532,10 +542,10 @@ func _input(event: InputEvent) -> void:
     var point := Vector2.ZERO
     var pressed := false
     if event is InputEventScreenTouch and event.pressed:
-        point = event.position
+        point = make_input_local(event).position
         pressed = true
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
-        point = event.position
+        point = make_input_local(event).position
         pressed = true
     if not pressed or moving or rolling:
         return
@@ -597,24 +607,19 @@ func _input(event: InputEvent) -> void:
             screen = "home"
             queue_redraw()
             return
-        if point.y >= 114 and point.y <= 146:
-            var control_w := (size.x - 32.0) / 5.0
-            var selected := clampi(int((point.x - 16.0) / control_w), 0, 4)
-            if selected == 0:
-                player_count = 2
+        for i in range(3):
+            if _ludo_player_control_rect(i, size).has_point(point):
+                player_count = i + 2
                 _new_game()
-            elif selected == 1:
-                player_count = 3
-                _new_game()
-            elif selected == 2:
-                player_count = 4
-                _new_game()
-            elif selected == 3:
-                blockades_enabled = not blockades_enabled
                 queue_redraw()
-            else:
-                capture_bonus_enabled = not capture_bonus_enabled
-                queue_redraw()
+                return
+        if _ludo_option_rect(0, size).has_point(point):
+            blockades_enabled = not blockades_enabled
+            queue_redraw()
+            return
+        if _ludo_option_rect(1, size).has_point(point):
+            capture_bonus_enabled = not capture_bonus_enabled
+            queue_redraw()
             return
         if die_rect.has_point(point):
             if dice_value == 0 and not six_choice_pending and not entering_pawn:
