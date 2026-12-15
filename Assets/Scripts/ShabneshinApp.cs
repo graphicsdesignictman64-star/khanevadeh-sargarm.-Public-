@@ -56,7 +56,7 @@ public class ShabneshinApp : MonoBehaviour
     void GameCard(string icon,string title,string sub,Color accent,Action action){
         var c=Box("Game Card",Card,168);var row=c.AddComponent<HorizontalLayoutGroup>();row.padding=new RectOffset(20,20,16,16);row.spacing=18;row.childAlignment=TextAnchor.MiddleRight;row.childControlWidth=true;row.childControlHeight=true;row.childForceExpandWidth=false;row.childForceExpandHeight=true;
         var badge=new GameObject("Icon",typeof(Image),typeof(LayoutElement));badge.transform.SetParent(c.transform,false);badge.GetComponent<Image>().color=accent;badge.GetComponent<LayoutElement>().preferredWidth=132;
-        Txt(icon,64,Color.white,badge.transform);
+        var graphic=new GameObject("Vector Icon",typeof(RectTransform),typeof(MiniIcon));graphic.transform.SetParent(badge.transform,false);Stretch(graphic.GetComponent<RectTransform>());graphic.GetComponent<MiniIcon>().kind=icon;graphic.GetComponent<MiniIcon>().color=Color.white;
         var info=new GameObject("Info",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(LayoutElement));info.transform.SetParent(c.transform,false);info.GetComponent<LayoutElement>().flexibleWidth=1;
         var v=info.GetComponent<VerticalLayoutGroup>();v.childAlignment=TextAnchor.MiddleRight;v.spacing=1;
         Txt(title,34,Cream,info.transform,TextAnchor.MiddleRight);Txt(sub,23,Muted,info.transform,TextAnchor.MiddleRight);
@@ -72,13 +72,13 @@ public class ShabneshinApp : MonoBehaviour
         Clear();Hero("شب‌نشین  ✦","بازی‌های دورهمی؛ ساده، شاد، آفلاین");
         var stat=Box("Stats",new Color32(49,57,96,255),94);Txt("🎮   "+played+" بازی انجام‌شده      •      📵 بدون اینترنت",24,Cream,stat.transform);
         Section("بازی‌های دورهمی");
-        GameCard("🎲","منچ","۲ تا ۴ نفر",Coral,()=>Coming("منچ"));
-        GameCard("⭕","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
-        GameCard("♟","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
-        GameCard("✎","اسم‌فامیل","چند نفر • خنده‌دار",Violet,()=>Coming("اسم‌فامیل"));
+        GameCard("dice","منچ","۲ تا ۴ نفر",Coral,()=>Coming("منچ"));
+        GameCard("tic","دوز","۲ نفر • رقابت سریع",Blue,TicStart);
+        GameCard("chess","شطرنج","۲ نفر • فکری",Mint,()=>Coming("شطرنج"));
+        GameCard("pencil","اسم‌فامیل","چند نفر • خنده‌دار",Violet,()=>Coming("اسم‌فامیل"));
         Section("چالش‌های سریع");
-        GameCard("🔎","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
-        GameCard("🎡","گردونه خنده","جرئت‌های بامزه",new Color32(203,105,145,255),WheelStart);
+        GameCard("search","حدس کلمه","سرنخ بگیر، جواب بده",new Color32(208,151,87,255),WordStart);
+        GameCard("wheel","گردونه خنده","جرئت‌های بامزه",new Color32(203,105,145,255),WheelStart);
         Txt("نسخه آزمایشی Unity • همه‌چیز روی همین دستگاه",20,Muted,page);
     }
     void Coming(string name){Clear();Hero(name,"در حال آماده‌سازی");Txt("🎨",100,Gold,page);Txt("گرافیک و مراحل این بازی در نسخه بعدی اضافه می‌شوند.",27,Cream,page);Back();}
@@ -115,5 +115,56 @@ public class ShabneshinApp : MonoBehaviour
         Clear();Hero("گردونه خنده  🎡","نوبت را به شانس بسپار!");
         var panel=Box("Challenge",new Color32(82,62,120,255),300);var result=Txt("✨\nآماده‌ای؟",42,Gold,panel.transform);
         Action("چرخاندن گردونه  ⟳",()=>{result.text="🎉\n"+dares[UnityEngine.Random.Range(0,dares.Length)];Count();},new Color32(194,104,145,255));Back();
+    }
+}
+
+
+public class MiniIcon : Graphic
+{
+    public string kind="dice";
+    void Quad(VertexHelper vh,Vector2 a,Vector2 b,Vector2 c,Vector2 d,Color col)
+    {
+        int n=vh.currentVertCount; vh.AddVert(a,col,Vector2.zero);vh.AddVert(b,col,Vector2.zero);vh.AddVert(c,col,Vector2.zero);vh.AddVert(d,col,Vector2.zero);
+        vh.AddTriangle(n,n+1,n+2);vh.AddTriangle(n,n+2,n+3);
+    }
+    void Circle(VertexHelper vh,Vector2 center,float radius,Color col,bool ring=false,float inner=0)
+    {
+        const int steps=28;int start=vh.currentVertCount;
+        for(int i=0;i<steps;i++){float a=i*Mathf.PI*2/steps;vh.AddVert(center+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*radius,col,Vector2.zero);}
+        if(!ring){vh.AddVert(center,col,Vector2.zero);int mid=vh.currentVertCount-1;for(int i=0;i<steps;i++)vh.AddTriangle(mid,start+i,start+(i+1)%steps);}
+        else{
+            int innerStart=vh.currentVertCount;
+            for(int i=0;i<steps;i++){float a=i*Mathf.PI*2/steps;vh.AddVert(center+new Vector2(Mathf.Cos(a),Mathf.Sin(a))*inner,col,Vector2.zero);}
+            for(int i=0;i<steps;i++){int j=(i+1)%steps;vh.AddTriangle(start+i,start+j,innerStart+j);vh.AddTriangle(start+i,innerStart+j,innerStart+i);}
+        }
+    }
+    void Bar(VertexHelper vh,Vector2 a,Vector2 b,float width,Color col)
+    {
+        Vector2 d=(b-a).normalized*width*.5f,n=new Vector2(-d.y,d.x);Quad(vh,a-d-n,a+d-n,b+d+n,b-d+n,col);
+    }
+    protected override void OnPopulateMesh(VertexHelper vh)
+    {
+        vh.Clear();float s=Mathf.Min(rectTransform.rect.width,rectTransform.rect.height);float k=s/100f;
+        Vector2 C=rectTransform.rect.center;
+        Vector2 P(float x,float y)=>C+new Vector2(x*k,y*k);
+        Color ink=color;
+        if(kind=="dice"){
+            Quad(vh,P(-34,-34),P(34,-34),P(34,34),P(-34,34),ink);
+            Circle(vh,P(-18,-18),5*k, new Color32(80,87,130,255));Circle(vh,P(18,18),5*k,new Color32(80,87,130,255));Circle(vh,P(0,0),5*k,new Color32(80,87,130,255));
+            Circle(vh,P(-18,18),5*k,new Color32(80,87,130,255));Circle(vh,P(18,-18),5*k,new Color32(80,87,130,255));
+        }else if(kind=="tic"){
+            for(int i=-1;i<=1;i+=2){Bar(vh,P(i*19,-34),P(i*19,34),5*k,ink);Bar(vh,P(-34,i*19),P(34,i*19),5*k,ink);}
+            Circle(vh,P(-18,18),11*k,ink,true,7*k);Bar(vh,P(8,-28),P(28,-8),5*k,ink);Bar(vh,P(8,-8),P(28,-28),5*k,ink);
+        }else if(kind=="chess"){
+            Circle(vh,P(0,21),12*k,ink);Quad(vh,P(-8,8),P(8,8),P(18,-20),P(-18,-20),ink);Quad(vh,P(-25,-29),P(25,-29),P(30,-38),P(-30,-38),ink);
+        }else if(kind=="pencil"){
+            Bar(vh,P(-20,-23),P(22,19),15*k,ink);Bar(vh,P(22,19),P(31,28),15*k,ink);Bar(vh,P(-28,-31),P(-20,-23),15*k,ink);
+        }else if(kind=="search"){
+            Circle(vh,P(-7,8),25*k,ink,true,17*k);Bar(vh,P(12,-12),P(34,-34),9*k,ink);
+        }else if(kind=="wheel"){
+            Circle(vh,P(0,0),36*k,ink,true,29*k);Circle(vh,P(0,0),7*k,ink);
+            for(int i=0;i<8;i++){float a=i*Mathf.PI/4;Bar(vh,P(Mathf.Cos(a)*9,Mathf.Sin(a)*9),P(Mathf.Cos(a)*28,Mathf.Sin(a)*28),3*k,ink);}
+            Circle(vh,P(0,0),5*k,ink);
+        }
     }
 }
