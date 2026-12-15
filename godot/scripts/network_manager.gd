@@ -80,7 +80,7 @@ func host_room(port: int = DEFAULT_PORT) -> Error:
     room_open = true
     local_player_name = _load_player_name()
     player_order = [1]
-    player_profiles = {1: {"name": local_player_name}}
+    player_profiles = {1: {"name": "میزبان" if local_player_name == "بازیکن" else local_player_name}}
     selected_colors.clear()
     selected_game = ""
     color_turn_index = 0
@@ -264,7 +264,10 @@ func _register_player(player_name: String) -> void:
     var sender := multiplayer.get_remote_sender_id()
     if not player_order.has(sender):
         player_order.append(sender)
-    player_profiles[sender] = {"name":player_name.strip_edges().substr(0,18)}
+    var clean_name := player_name.strip_edges().substr(0,18)
+    if clean_name.is_empty() or clean_name == "بازیکن":
+        clean_name = "بازیکن " + str(player_order.size())
+    player_profiles[sender] = {"name":clean_name}
     _broadcast_lobby()
 
 func _broadcast_lobby() -> void:
@@ -281,8 +284,8 @@ func host_select_game(game_id: String) -> bool:
     if not is_host():
         return false
     var limits := {"chess":2,"tic":2,"ludo":4,"sf":10}
-    if not limits.has(game_id) or player_order.size() > int(limits[game_id]):
-        _set_status("تعداد بازیکنان برای این بازی مناسب نیست")
+    if not limits.has(game_id) or player_order.size() < 2 or player_order.size() > int(limits[game_id]):
+        _set_status("تعداد بازیکنان باید حداقل ۲ نفر و حداکثر ظرفیت بازی باشد")
         return false
     selected_game = game_id
     selected_colors.clear()
@@ -307,9 +310,14 @@ func _request_color(color_index: int) -> void:
 func _host_assign_color(peer_id: int, color_index: int) -> bool:
     if not is_host() or color_turn_index >= player_order.size():
         return false
-    if player_order[color_turn_index] != peer_id or color_index < 0 or color_index > 3:
+    if player_order[color_turn_index] != peer_id or color_index < 0 or color_index > 9:
         return false
-    if selected_colors.values().has(color_index):
+    var color_limit := 10
+    if selected_game == "ludo":
+        color_limit = 4
+    elif selected_game == "chess" or selected_game == "tic":
+        color_limit = 2
+    if color_index >= color_limit or selected_colors.values().has(color_index):
         return false
     selected_colors[peer_id] = color_index
     color_turn_index += 1
