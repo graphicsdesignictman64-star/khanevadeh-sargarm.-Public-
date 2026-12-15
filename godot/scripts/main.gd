@@ -224,8 +224,6 @@ func _net_publish_state() -> void:
     NetworkManager.send_game_state(state)
 
 func _net_apply_state(state: Dictionary) -> void:
-    if NetworkManager.is_host():
-        return
     for key in ["screen", "current_player", "player_count", "blockades_enabled", "capture_bonus_enabled", "dice_value", "notice", "tic_size", "tic_turn", "tic_winner", "chess_white_turn", "chess_status", "sf_letter", "sf_player_index", "sf_players"]:
         if state.has(key):
             set(key, state[key])
