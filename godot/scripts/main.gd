@@ -1363,6 +1363,8 @@ func _sf_begin_round() -> void:
         sf_players = maxi(2, sf_network_names.size())
     sf_player_index = 0
     sf_letter = SF_LETTERS[randi_range(0, SF_LETTERS.size() - 1)]
+    if NetworkManager.is_connected_to_room() and NetworkManager.is_host():
+        NetworkManager.begin_sf_round(sf_letter)
     sf_answers.clear()
     sf_scores.clear()
     for p in range(sf_players):
