@@ -236,22 +236,33 @@ func _draw_ludo(size: Vector2) -> void:
     _text(notice, notice_rect.grow(-5), 23, Color("#f1f5ff"), HORIZONTAL_ALIGNMENT_CENTER)
 
 
-func _draw_tic_select(size: Vector2) -> void:
-    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
-    _text("انتخاب اندازه دوز", Rect2(24, 130, size.x - 48, 62), 38, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("قبل از شروع، صفحه بازی را انتخاب کن", Rect2(24, 200, size.x - 48, 44), 21, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+func _tic_select_small_rect(size: Vector2) -> Rect2:
     var option_w := (size.x - 72.0) / 2.0
-    var small_rect := Rect2(24, 420, option_w, 210)
-    var large_rect := Rect2(48 + option_w, 420, option_w, 210)
+    var card_y := size.y * 0.36
+    var card_h := minf(230.0, size.y * 0.25)
+    return Rect2(24.0, card_y, option_w, card_h)
+
+func _tic_select_large_rect(size: Vector2) -> Rect2:
+    var option_w := (size.x - 72.0) / 2.0
+    var card_y := size.y * 0.36
+    var card_h := minf(230.0, size.y * 0.25)
+    return Rect2(48.0 + option_w, card_y, option_w, card_h)
+
+func _draw_tic_select(size: Vector2) -> void:
+    var small_rect := _tic_select_small_rect(size)
+    var large_rect := _tic_select_large_rect(size)
+    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
+    _text("انتخاب اندازه دوز", Rect2(24, size.y * 0.12, size.x - 48, 62), 38, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("قبل از شروع، صفحه بازی را انتخاب کن", Rect2(24, size.y * 0.22, size.x - 48, 44), 21, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(small_rect, Color("#263f60"), 24)
     _panel(large_rect, Color("#263f60"), 24)
-    _text("دوز کوچک", small_rect.grow(-12), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۳ × ۳", Rect2(small_rect.position.x, 500, option_w, 56), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۳ مهره پشت سر هم", Rect2(small_rect.position.x + 5, 565, option_w - 10, 38), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("دوز بزرگ", large_rect.grow(-12), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۵ × ۵", Rect2(large_rect.position.x, 500, option_w, 56), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("۴ مهره پشت سر هم", Rect2(large_rect.position.x + 5, 565, option_w - 10, 38), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, 700, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دوز کوچک", Rect2(small_rect.position.x + 4, small_rect.position.y + 22, small_rect.size.x - 8, 48), 27, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۳ × ۳", Rect2(small_rect.position.x, small_rect.position.y + 82, small_rect.size.x, 52), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۳ مهره پشت سر هم", Rect2(small_rect.position.x + 4, small_rect.position.y + 145, small_rect.size.x - 8, 42), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دوز بزرگ", Rect2(large_rect.position.x + 4, large_rect.position.y + 22, large_rect.size.x - 8, 48), 27, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۵ × ۵", Rect2(large_rect.position.x, large_rect.position.y + 82, large_rect.size.x, 52), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("۴ مهره پشت سر هم", Rect2(large_rect.position.x + 4, large_rect.position.y + 145, large_rect.size.x - 8, 42), 16, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("دو نفره، نوبتی روی یک گوشی", Rect2(24, size.y * 0.68, size.x - 48, 48), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _start_tic(board_size: int) -> void:
     tic_size = board_size
@@ -550,10 +561,9 @@ func _input(event: InputEvent) -> void:
         if point.y < 100 and point.x < 150:
             screen = "home"
         else:
-            var option_w := (size.x - 72.0) / 2.0
-            if Rect2(24, 420, option_w, 210).has_point(point):
+            if _tic_select_small_rect(size).has_point(point):
                 _start_tic(3)
-            elif Rect2(48 + option_w, 420, option_w, 210).has_point(point):
+            elif _tic_select_large_rect(size).has_point(point):
                 _start_tic(5)
         queue_redraw()
         return
