@@ -29,6 +29,13 @@ const HOME_LANES := [
 ]
 
 var screen := "home"
+var network_layer: CanvasLayer
+var network_root: Control
+var network_ip_input: LineEdit
+var network_host_button: Button
+var network_join_button: Button
+var network_close_button: Button
+var network_status_label: Label
 var current_player := 0
 var player_count := 4
 var blockades_enabled := true
@@ -115,11 +122,118 @@ func _ready() -> void:
     board_viewport.own_world_3d = true
     add_child(board_viewport)
     _create_tic_select_controls()
+    _create_network_controls()
+    NetworkManager.game_state_received.connect(_net_apply_state)
     _sf_init()
     var board_scene: PackedScene = load("res://scenes/board_3d.tscn")
     board_3d = board_scene.instantiate()
     board_viewport.add_child(board_3d)
     _new_game()
+    queue_redraw()
+
+
+func _create_network_controls() -> void:
+    network_layer = CanvasLayer.new()
+    network_layer.layer = 30
+    add_child(network_layer)
+    network_root = Control.new()
+    network_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    network_layer.add_child(network_root)
+    network_ip_input = LineEdit.new()
+    network_ip_input.placeholder_text = "آدرس میزبان، مثل 192.168.1.10"
+    network_ip_input.text = ""
+    network_ip_input.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    network_root.add_child(network_ip_input)
+    network_host_button = Button.new()
+    network_host_button.text = "ساخت اتاق"
+    network_root.add_child(network_host_button)
+    network_join_button = Button.new()
+    network_join_button.text = "پیوستن به اتاق"
+    network_root.add_child(network_join_button)
+    network_close_button = Button.new()
+    network_close_button.text = "قطع اتصال"
+    network_root.add_child(network_close_button)
+    network_status_label = Label.new()
+    network_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    network_status_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+    network_root.add_child(network_status_label)
+    network_host_button.pressed.connect(func():
+        var err: Error = NetworkManager.host_room()
+        if err == OK:
+            network_status_label.text = "اتاق ساخته شد. آدرس این گوشی: " + ", ".join(NetworkManager.local_ipv4_addresses())
+    )
+    network_join_button.pressed.connect(func():
+        NetworkManager.join_room(network_ip_input.text)
+    )
+    network_close_button.pressed.connect(func(): NetworkManager.close_room())
+    NetworkManager.status_changed.connect(func(message: String): network_status_label.text = message)
+    _sync_network_controls()
+
+func _sync_network_controls() -> void:
+    if network_root == null:
+        return
+    var size := get_viewport_rect().size
+    var active := screen == "network"
+    network_root.visible = active
+    network_ip_input.position = Vector2(36, 330)
+    network_ip_input.size = Vector2(size.x - 72, 64)
+    network_host_button.position = Vector2(36, 430)
+    network_host_button.size = Vector2(size.x - 72, 68)
+    network_join_button.position = Vector2(36, 520)
+    network_join_button.size = Vector2(size.x - 72, 68)
+    network_close_button.position = Vector2(36, 610)
+    network_close_button.size = Vector2(size.x - 72, 60)
+    network_status_label.position = Vector2(32, 700)
+    network_status_label.size = Vector2(size.x - 64, 130)
+
+func _draw_network(size: Vector2) -> void:
+    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
+    _text("بازی با گوشی‌های دیگر", Rect2(24, 115, size.x - 48, 58), 34, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("هر دو گوشی به یک وای‌فای یا هات‌اسپات وصل باشند.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("میزبان اتاق بسازد؛ آدرس نمایش‌داده‌شده را در گوشی دیگر وارد کن.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    if NetworkManager.is_host():
+        _text("آدرس‌های این گوشی: " + ", ".join(NetworkManager.local_ipv4_addresses()), Rect2(24, 810, size.x - 48, 75), 17, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("وضعیت: " + NetworkManager.connection_status, Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _net_publish_state() -> void:
+    if not NetworkManager.is_connected_to_room():
+        return
+    var state := {
+        "screen": screen,
+        "current_player": current_player,
+        "player_count": player_count,
+        "blockades_enabled": blockades_enabled,
+        "capture_bonus_enabled": capture_bonus_enabled,
+        "dice_value": dice_value,
+        "pawn_steps": pawn_steps.duplicate(true),
+        "notice": notice,
+        "tic_size": tic_size,
+        "tic_cells": tic_cells.duplicate(true),
+        "tic_turn": tic_turn,
+        "tic_winner": tic_winner,
+        "tic_winning_cells": tic_winning_cells.duplicate(true),
+        "chess_board": chess_board.duplicate(true),
+        "chess_white_turn": chess_white_turn,
+        "chess_status": chess_status,
+        "sf_letter": sf_letter,
+        "sf_answers": sf_answers.duplicate(true),
+        "sf_scores": sf_scores.duplicate(true),
+        "sf_player_index": sf_player_index,
+        "sf_players": sf_players
+    }
+    NetworkManager.send_game_state(state)
+
+func _net_apply_state(state: Dictionary) -> void:
+    if NetworkManager.is_host():
+        return
+    for key in ["screen", "current_player", "player_count", "blockades_enabled", "capture_bonus_enabled", "dice_value", "notice", "tic_size", "tic_turn", "tic_winner", "chess_white_turn", "chess_status", "sf_letter", "sf_player_index", "sf_players"]:
+        if state.has(key):
+            set(key, state[key])
+    for key in ["pawn_steps", "tic_cells", "tic_winning_cells", "chess_board", "sf_answers", "sf_scores"]:
+        if state.has(key):
+            set(key, state[key].duplicate(true))
+    chess_selected = Vector2i(-1, -1)
+    chess_legal_targets.clear()
     queue_redraw()
 
 func _create_tic_select_controls() -> void:
@@ -164,6 +278,7 @@ func _sync_tic_select_controls() -> void:
 func _process(_delta: float) -> void:
     _sync_tic_select_controls()
     _sf_sync_controls()
+    _sync_network_controls()
 
 func _play_sfx(frequency: float, duration: float = 0.11) -> void:
     if sfx_player == null:
@@ -263,6 +378,8 @@ func _draw() -> void:
     draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
     if screen == "home":
         _draw_home(size)
+    elif screen == "network":
+        _draw_network(get_viewport_rect().size)
     elif screen == "tic_select":
         _draw_tic_select(size)
     elif screen == "tic":
@@ -295,7 +412,7 @@ func _draw_home(size: Vector2) -> void:
         _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
         _text("برای بازی لمس کن", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
-    _text("نسخه آزمایشی بازی محلی", Rect2(34, size.y - 76, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("🌐 بازی شبکه‌ای آفلاین", Rect2(34, size.y - 76, size.x - 68, 32), 19, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
@@ -857,6 +974,16 @@ func _input(event: InputEvent) -> void:
         pressed = true
     if not pressed or moving or rolling:
         return
+    if screen == "home" and point.y > get_viewport_rect().size.y - 100:
+        screen = "network"
+        queue_redraw()
+        return
+    if screen == "network":
+        if point.y < 100 and point.x < 160:
+            screen = "home"
+            queue_redraw()
+        return
+    call_deferred("_net_publish_state")
 
     var size := get_viewport_rect().size
     if screen == "home":
