@@ -142,7 +142,7 @@ func _create_network_controls() -> void:
     network_ip_input = LineEdit.new()
     network_ip_input.placeholder_text = "آدرس میزبان، مثل 192.168.1.10"
     network_ip_input.text = ""
-    network_ip_input.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+    network_ip_input.alignment = HORIZONTAL_ALIGNMENT_CENTER
     network_root.add_child(network_ip_input)
     network_host_button = Button.new()
     network_host_button.text = "ساخت اتاق"
