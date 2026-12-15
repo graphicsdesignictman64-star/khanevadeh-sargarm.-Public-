@@ -115,6 +115,7 @@ func _make_dice() -> void:
     dice_visual = Node3D.new()
     dice_visual.name = "ThreeDimensionalDice"
     dice_visual.position = Vector3(0, 0.95, 8.55)
+    dice_visual.scale = Vector3.ONE * 1.35
     add_child(dice_visual)
 
     var cube := MeshInstance3D.new()
