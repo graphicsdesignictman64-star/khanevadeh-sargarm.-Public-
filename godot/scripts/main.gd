@@ -620,7 +620,10 @@ func _draw_chess(size: Vector2) -> void:
     _text("‹ بازگشت", Rect2(18, 22, 135, 48), 21, GOLD)
     _text("شطرنج", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
-    _text(chess_status, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    var chess_turn_label := chess_status
+    if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 and (chess_status == "نوبت سفید" or chess_status == "نوبت سیاه"):
+        chess_turn_label = "نوبت " + str(sf_network_names[0 if chess_white_turn else 1])
+    _text(chess_turn_label, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     var side := minf(size.x - 32.0, size.y - 300.0)
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
     var cell := side / 8.0
@@ -851,13 +854,16 @@ func _draw_tic(size: Vector2) -> void:
     _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
     _text("دوز " + str(tic_size) + " × " + str(tic_size), Rect2(180, 22, size.x - 360, 48), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     if tic_winner == 1:
-        _text("بازیکن X برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+        var winner_name := str(sf_network_names[0]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 0 else "بازیکن X"
+        _text(winner_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 2:
-        _text("بازیکن O برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+        var winner_name := str(sf_network_names[1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > 1 else "بازیکن O"
+        _text(winner_name + " برنده شد!", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     elif tic_winner == 3:
         _text("بازی مساوی شد", Rect2(24, 100, size.x - 48, 58), 30, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     else:
-        _text("نوبت بازیکن " + ("X" if tic_turn == 1 else "O"), Rect2(24, 100, size.x - 48, 58), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        var tic_turn_name := str(sf_network_names[tic_turn - 1]) if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 else "بازیکن " + ("X" if tic_turn == 1 else "O")
+        _text("نوبت " + tic_turn_name, Rect2(24, 100, size.x - 48, 58), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     var side := minf(size.x - 64.0, size.y * 0.66)
     tic_board_rect = Rect2((size.x - side) * 0.5, 260, side, side)
     _panel(tic_board_rect.grow(9), Color("#263f60"), 16)
@@ -1502,7 +1508,8 @@ func _draw_sf(size: Vector2) -> void:
         _panel(Rect2(70, 620, size.x - 140, 64), Color("#e8dfc9"), 8)
         _text("ورود تولیدکننده", Rect2(70, 620, size.x - 140, 64), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_entry":
-        _text("حرف: " + sf_letter + "     بازیکن " + str(sf_player_index + 1), Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
+        var sf_current_name := NetworkManager.local_player_name if NetworkManager.is_connected_to_room() else "بازیکن " + str(sf_player_index + 1)
+        _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(SF_CATEGORIES.size()):
             var y := 244 + i * 52
             _text(SF_CATEGORIES[i], Rect2(62, y, 104, 42), 16, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
