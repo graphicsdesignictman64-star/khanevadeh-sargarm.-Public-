@@ -272,25 +272,25 @@ public class ShabneshinApp : MonoBehaviour
         char target=chess[row,col];
         if(chessSelectedRow<0)
         {
-            if(target=='\\0'||ChessWhite(target)!=chessWhiteTurn)return;
+            if(target=='\0'||ChessWhite(target)!=chessWhiteTurn)return;
             chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
         }
         int sr=chessSelectedRow,sc=chessSelectedCol;
         char moving=chess[sr,sc];
         if(row==sr&&col==sc){chessSelectedRow=-1;chessSelectedCol=-1;DrawChess();return;}
-        if(target!='\\0'&&ChessWhite(target)==chessWhiteTurn)
+        if(target!='\0'&&ChessWhite(target)==chessWhiteTurn)
         {
             chessSelectedRow=row;chessSelectedCol=col;DrawChess();return;
         }
         if(!ChessMoveValid(sr,sc,row,col,moving))return;
         bool white=ChessWhite(moving);
         bool castle=char.ToLower(moving)=='k'&&Math.Abs(col-sc)==2;
-        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\\0'&&row==epRow&&col==epCol)
-            chess[sr,col]='\\0';
+        if(char.ToLower(moving)=='p'&&col!=sc&&target=='\0'&&row==epRow&&col==epCol)
+            chess[sr,col]='\0';
         if(castle)
         {
             int rookFrom=col>sc?7:0,rookTo=col>sc?col-1:col+1;
-            chess[row,rookTo]=chess[row,rookFrom];chess[row,rookFrom]='\\0';
+            chess[row,rookTo]=chess[row,rookFrom];chess[row,rookFrom]='\0';
             if(white){if(rookFrom==0)whiteLeftRookMoved=true;else whiteRightRookMoved=true;}
             else{if(rookFrom==0)blackLeftRookMoved=true;else blackRightRookMoved=true;}
         }
@@ -304,7 +304,7 @@ public class ShabneshinApp : MonoBehaviour
         }
         epRow=-1;epCol=-1;
         if(char.ToLower(moving)=='p'&&Math.Abs(row-sr)==2){epRow=(row+sr)/2;epCol=col;}
-        chess[row,col]=moving;chess[sr,sc]='\\0';
+        chess[row,col]=moving;chess[sr,sc]='\0';
         if(char.ToLower(moving)=='p'&&(row==0||row==7))chess[row,col]=white?'Q':'q';
         chessSelectedRow=-1;chessSelectedCol=-1;
         chessWhiteTurn=!chessWhiteTurn;
@@ -324,16 +324,16 @@ public class ShabneshinApp : MonoBehaviour
         if(sr<0||sr>7||sc<0||sc>7||tr<0||tr>7||tc<0||tc>7)return false;
         int dr=tr-sr,dc=tc-sc,adr=Math.Abs(dr),adc=Math.Abs(dc);
         char kind=char.ToLower(piece);
-        if(piece=='\\0'||(chess[tr,tc]!='\\0'&&ChessWhite(chess[tr,tc])==ChessWhite(piece)))return false;
+        if(piece=='\0'||(chess[tr,tc]!='\0'&&ChessWhite(chess[tr,tc])==ChessWhite(piece)))return false;
         if(dr==0&&dc==0)return false;
         bool pseudo=false;
         if(kind=='p')
         {
             int dir=ChessWhite(piece)?-1:1,home=ChessWhite(piece)?6:1;
-            if(dc==0&&chess[tr,tc]=='\\0')
-                pseudo=dr==dir||(sr==home&&dr==2*dir&&chess[sr+dir,sc]=='\\0');
+            if(dc==0&&chess[tr,tc]=='\0')
+                pseudo=dr==dir||(sr==home&&dr==2*dir&&chess[sr+dir,sc]=='\0');
             else if(adc==1&&dr==dir)
-                pseudo=chess[tr,tc]!='\\0'||(tr==epRow&&tc==epCol);
+                pseudo=chess[tr,tc]!='\0'||(tr==epRow&&tc==epCol);
         }
         else if(kind=='n')pseudo=(adr==2&&adc==1)||(adr==1&&adc==2);
         else if(kind=='k')
@@ -347,7 +347,7 @@ public class ShabneshinApp : MonoBehaviour
                 int rookCol=tc>sc?7:0,step=tc>sc?1:-1;
                 pseudo=sr==home&&sc==4&&tr==home&&!kingMoved&&!rookMoved&&
                     chess[home,rookCol]==(white?'R':'r');
-                for(int c=sc+step;pseudo&&c!=rookCol;c+=step)if(chess[home,c]!='\\0')pseudo=false;
+                for(int c=sc+step;pseudo&&c!=rookCol;c+=step)if(chess[home,c]!='\0')pseudo=false;
                 if(pseudo&&(ChessSquareAttacked(home,4,!white)||ChessSquareAttacked(home,4+step,!white)||ChessSquareAttacked(home,4+2*step,!white)))pseudo=false;
             }
         }
@@ -360,18 +360,18 @@ public class ShabneshinApp : MonoBehaviour
             if(pseudo)
             {
                 int stepR=Math.Sign(dr),stepC=Math.Sign(dc),r=sr+stepR,c=sc+stepC;
-                while(r!=tr||c!=tc){if(chess[r,c]!='\\0'){pseudo=false;break;}r+=stepR;c+=stepC;}
+                while(r!=tr||c!=tc){if(chess[r,c]!='\0'){pseudo=false;break;}r+=stepR;c+=stepC;}
             }
         }
         if(!pseudo)return false;
         char captured=chess[tr,tc];
-        char epCaptured='\\0';
-        if(kind=='p'&&sc!=tc&&captured=='\\0'&&tr==epRow&&tc==epCol)
-        {epCaptured=chess[sr,tc];chess[sr,tc]='\\0';}
-        chess[tr,tc]=piece;chess[sr,sc]='\\0';
+        char epCaptured='\0';
+        if(kind=='p'&&sc!=tc&&captured=='\0'&&tr==epRow&&tc==epCol)
+        {epCaptured=chess[sr,tc];chess[sr,tc]='\0';}
+        chess[tr,tc]=piece;chess[sr,sc]='\0';
         bool safe=!ChessInCheck(ChessWhite(piece));
         chess[sr,sc]=piece;chess[tr,tc]=captured;
-        if(epCaptured!='\\0')chess[sr,tc]=epCaptured;
+        if(epCaptured!='\0')chess[sr,tc]=epCaptured;
         return safe;
     }
     bool ChessInCheck(bool white)
@@ -390,7 +390,7 @@ public class ShabneshinApp : MonoBehaviour
         }
         for(int r=0;r<8;r++)for(int c=0;c<8;c++)
         {
-            char p=chess[r,c];if(p=='\\0'||ChessWhite(p)!=byWhite)continue;
+            char p=chess[r,c];if(p=='\0'||ChessWhite(p)!=byWhite)continue;
             int dr=row-r,dc=col-c,adr=Math.Abs(dr),adc=Math.Abs(dc);
             char k=char.ToLower(p);
             if(k=='n'&&((adr==2&&adc==1)||(adr==1&&adc==2)))return true;
@@ -399,7 +399,7 @@ public class ShabneshinApp : MonoBehaviour
             if((k=='q'&&(line||diag))||(k=='r'&&line)||(k=='b'&&diag))
             {
                 int sr=Math.Sign(dr),sc=Math.Sign(dc),rr=r+sr,cc=c+sc;bool clear=true;
-                while(rr!=row||cc!=col){if(chess[rr,cc]!='\\0'){clear=false;break;}rr+=sr;cc+=sc;}
+                while(rr!=row||cc!=col){if(chess[rr,cc]!='\0'){clear=false;break;}rr+=sr;cc+=sc;}
                 if(clear)return true;
             }
         }
@@ -409,7 +409,7 @@ public class ShabneshinApp : MonoBehaviour
     {
         for(int r=0;r<8;r++)for(int c=0;c<8;c++)
         {
-            char p=chess[r,c];if(p=='\\0'||ChessWhite(p)!=white)continue;
+            char p=chess[r,c];if(p=='\0'||ChessWhite(p)!=white)continue;
             for(int tr=0;tr<8;tr++)for(int tc=0;tc<8;tc++)
                 if(ChessMoveValid(r,c,tr,tc,p))return true;
         }
