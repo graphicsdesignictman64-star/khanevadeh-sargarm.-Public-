@@ -59,6 +59,12 @@ var tic_select_layer: CanvasLayer
 var tic_select_root: Control
 var tic_small_button: Button
 var tic_large_button: Button
+var chess_board: Array = []
+var chess_white_turn := true
+var chess_selected := Vector2i(-1, -1)
+var chess_legal_targets: Array = []
+var chess_status := "نوبت سفید"
+var chess_board_rect := Rect2()
 
 func _ready() -> void:
     randomize()
@@ -226,6 +232,8 @@ func _draw() -> void:
         _draw_tic_select(size)
     elif screen == "tic":
         _draw_tic(size)
+    elif screen == "chess":
+        _draw_chess(size)
     else:
         _draw_ludo(size)
 
@@ -296,6 +304,209 @@ func _draw_ludo(size: Vector2) -> void:
     _panel(notice_rect, Color("#1b2b46"), 15)
     _text(notice, notice_rect.grow(-5), 23, Color("#f1f5ff"), HORIZONTAL_ALIGNMENT_CENTER)
 
+
+func _load_ludo_board() -> void:
+    if board_viewport == null:
+        return
+    if board_3d != null:
+        board_3d.queue_free()
+    var packed: PackedScene = load("res://scenes/board_3d.tscn")
+    board_3d = packed.instantiate()
+    board_viewport.add_child(board_3d)
+
+func _start_chess() -> void:
+    chess_board.clear()
+    for ch in "rnbqkbnrpppppppp................................PPPPPPPPRNBQKBNR":
+        chess_board.append(ch)
+    chess_white_turn = true
+    chess_selected = Vector2i(-1, -1)
+    chess_legal_targets.clear()
+    chess_status = "نوبت سفید"
+    if board_3d != null:
+        board_3d.queue_free()
+    var packed: PackedScene = load("res://scenes/chess_board_3d.tscn")
+    board_3d = packed.instantiate()
+    board_viewport.add_child(board_3d)
+    screen = "chess"
+    queue_redraw()
+
+func _draw_chess(size: Vector2) -> void:
+    _text("‹ بازگشت", Rect2(18, 22, 135, 48), 21, GOLD)
+    _text("شطرنج سه‌بعدی", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
+    _text(chess_status, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    var side := minf(size.x - 28.0, size.y * 0.60)
+    chess_board_rect = Rect2((size.x - side) * 0.5, 170, side, side)
+    if board_viewport != null and board_3d != null:
+        draw_texture_rect(board_viewport.get_texture(), chess_board_rect, false)
+        if chess_selected.x >= 0:
+            var p: Vector2 = board_3d.square_screen_position(chess_selected.x, chess_selected.y)
+            draw_circle(chess_board_rect.position + p / 720.0 * chess_board_rect.size, side / 16.0, Color("#f7d64a", 0.34))
+        for target in chess_legal_targets:
+            var p: Vector2 = board_3d.square_screen_position(target.x, target.y)
+            draw_circle(chess_board_rect.position + p / 720.0 * chess_board_rect.size, side / 95.0, Color("#70e0a0", 0.88))
+    _panel(Rect2(24, size.y - 100, size.x - 48, 62), Color("#263f60"), 18)
+    _text("مهره را لمس کن، سپس خانه مقصد را انتخاب کن", Rect2(32, size.y - 94, size.x - 64, 50), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("شروع دوباره", Rect2(size.x - 165, size.y - 158, 145, 42), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _chess_piece(file: int, rank: int) -> String:
+    if file < 0 or file > 7 or rank < 0 or rank > 7:
+        return "."
+    return str(chess_board[rank * 8 + file])
+
+func _chess_is_white(piece: String) -> bool:
+    return piece != "." and piece == piece.to_upper()
+
+func _chess_pseudo(board: Array, file: int, rank: int) -> Array:
+    var piece: String = board[rank * 8 + file]
+    if piece == ".":
+        return []
+    var white := _chess_is_white(piece)
+    var kind := piece.to_lower()
+    var result: Array = []
+    var add := func(x: int, y: int):
+        if x < 0 or x > 7 or y < 0 or y > 7:
+            return false
+        var target: String = board[y * 8 + x]
+        if target != "." and _chess_is_white(target) == white:
+            return false
+        result.append(Vector2i(x, y))
+        return target == "."
+    if kind == "p":
+        var step := -1 if white else 1
+        var next := rank + step
+        if next >= 0 and next < 8 and board[next * 8 + file] == ".":
+            add.call(file, next)
+            var home := 6 if white else 1
+            if rank == home and board[(rank + step * 2) * 8 + file] == ".":
+                add.call(file, rank + step * 2)
+        for dx in [-1, 1]:
+            var x := file + dx
+            if x >= 0 and x < 8 and next >= 0 and next < 8:
+                var target: String = board[next * 8 + x]
+                if target != "." and _chess_is_white(target) != white:
+                    add.call(x, next)
+    elif kind == "n":
+        for d in [Vector2i(1,2),Vector2i(2,1),Vector2i(-1,2),Vector2i(-2,1),Vector2i(1,-2),Vector2i(2,-1),Vector2i(-1,-2),Vector2i(-2,-1)]:
+            add.call(file + d.x, rank + d.y)
+    else:
+        var dirs: Array = []
+        if kind in ["b", "q"]:
+            dirs += [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1)]
+        if kind in ["r", "q"]:
+            dirs += [Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]
+        if kind == "k":
+            dirs = [Vector2i(1,1),Vector2i(1,-1),Vector2i(-1,1),Vector2i(-1,-1),Vector2i(1,0),Vector2i(-1,0),Vector2i(0,1),Vector2i(0,-1)]
+        for d in dirs:
+            var x := file + d.x
+            var y := rank + d.y
+            while x >= 0 and x < 8 and y >= 0 and y < 8:
+                var keep_going: bool = add.call(x, y)
+                if not keep_going or kind == "k":
+                    break
+                x += d.x
+                y += d.y
+    return result
+
+func _chess_attacked(board: Array, file: int, rank: int, by_white: bool) -> bool:
+    for y in range(8):
+        for x in range(8):
+            var p: String = board[y * 8 + x]
+            if p == "." or _chess_is_white(p) != by_white:
+                continue
+            var kind := p.to_lower()
+            var dx := file - x
+            var dy := rank - y
+            if kind == "p":
+                var step := -1 if by_white else 1
+                if dy == step and abs(dx) == 1:
+                    return true
+            elif kind == "n":
+                if abs(dx) * abs(dy) == 2:
+                    return true
+            elif kind == "k":
+                if max(abs(dx), abs(dy)) == 1:
+                    return true
+            else:
+                var diagonal := abs(dx) == abs(dy) and dx != 0
+                var straight := (dx == 0) != (dy == 0)
+                if (kind == "b" and not diagonal) or (kind == "r" and not straight) or (kind == "q" and not (diagonal or straight)):
+                    continue
+                var steps := maxi(abs(dx), abs(dy))
+                var sx := signi(dx)
+                var sy := signi(dy)
+                var clear := true
+                for n in range(1, steps):
+                    if board[(y + sy * n) * 8 + x + sx * n] != ".":
+                        clear = false
+                        break
+                if clear:
+                    return true
+    return false
+
+func _chess_in_check(board: Array, white: bool) -> bool:
+    var king := "K" if white else "k"
+    var king_index := board.find(king)
+    if king_index < 0:
+        return true
+    return _chess_attacked(board, king_index % 8, int(king_index / 8), not white)
+
+func _chess_legal_moves(file: int, rank: int) -> Array:
+    var piece := _chess_piece(file, rank)
+    if piece == "." or _chess_is_white(piece) != chess_white_turn:
+        return []
+    var legal_moves: Array = []
+    for target in _chess_pseudo(chess_board, file, rank):
+        var copy := chess_board.duplicate()
+        copy[target.y * 8 + target.x] = piece
+        copy[rank * 8 + file] = "."
+        if piece.to_lower() == "p" and (target.y == 0 or target.y == 7):
+            copy[target.y * 8 + target.x] = "Q" if chess_white_turn else "q"
+        if not _chess_in_check(copy, chess_white_turn):
+            legal_moves.append(target)
+    return legal_moves
+
+func _chess_tap(file: int, rank: int) -> void:
+    var piece := _chess_piece(file, rank)
+    if chess_selected.x >= 0 and Vector2i(file, rank) in chess_legal_targets:
+        var from := chess_selected
+        var moving_piece := _chess_piece(from.x, from.y)
+        chess_board[rank * 8 + file] = moving_piece
+        chess_board[from.y * 8 + from.x] = "."
+        if moving_piece.to_lower() == "p" and (rank == 0 or rank == 7):
+            chess_board[rank * 8 + file] = "Q" if chess_white_turn else "q"
+        chess_white_turn = not chess_white_turn
+        chess_selected = Vector2i(-1, -1)
+        chess_legal_targets.clear()
+        board_3d.set_position_state(chess_board)
+        _chess_update_status()
+        queue_redraw()
+        return
+    if piece != "." and _chess_is_white(piece) == chess_white_turn:
+        chess_selected = Vector2i(file, rank)
+        chess_legal_targets = _chess_legal_moves(file, rank)
+    else:
+        chess_selected = Vector2i(-1, -1)
+        chess_legal_targets.clear()
+    queue_redraw()
+
+func _chess_update_status() -> void:
+    var side_name := "سفید" if chess_white_turn else "سیاه"
+    var has_move := false
+    for rank in range(8):
+        for file in range(8):
+            var p := _chess_piece(file, rank)
+            if p != "." and _chess_is_white(p) == chess_white_turn and not _chess_legal_moves(file, rank).is_empty():
+                has_move = true
+                break
+        if has_move:
+            break
+    if not has_move:
+        chess_status = ("کیش‌ومات! " + ("سیاه" if chess_white_turn else "سفید") + " برنده شد") if _chess_in_check(chess_board, chess_white_turn) else "پات؛ بازی مساوی شد"
+    elif _chess_in_check(chess_board, chess_white_turn):
+        chess_status = "کیش! نوبت " + side_name
+    else:
+        chess_status = "نوبت " + side_name
 
 func _tic_select_small_rect(size: Vector2) -> Rect2:
     var card_h := minf(180.0, size.y * 0.15)
@@ -610,8 +821,10 @@ func _input(event: InputEvent) -> void:
                     _new_game()
                 elif i == 1:
                     screen = "tic_select"
+                elif i == 2:
+                    _start_chess()
                 else:
-                    notice = "این بازی در مرحله بعد اضافه می‌شود"
+                    notice = "اسم‌فامیل در مرحله بعد اضافه می‌شود"
                 queue_redraw()
                 return
     elif screen == "tic_select":
@@ -619,6 +832,29 @@ func _input(event: InputEvent) -> void:
             screen = "home"
             queue_redraw()
         return
+    elif screen == "chess":
+        if point.y < 105 and point.x < 165:
+            screen = "home"
+            _load_ludo_board()
+            queue_redraw()
+            return
+        if point.y > 1050 and point.x > size.x * 0.55:
+            _start_chess()
+            return
+        if chess_board_rect.has_point(point):
+            var local := (point - chess_board_rect.position) / chess_board_rect.size * 720.0
+            var best := Vector2i(-1, -1)
+            var best_dist := 65.0
+            for rank in range(8):
+                for file in range(8):
+                    var projected: Vector2 = board_3d.square_screen_position(file, rank)
+                    var d := projected.distance_to(local)
+                    if d < best_dist:
+                        best_dist = d
+                        best = Vector2i(file, rank)
+            if best.x >= 0:
+                _chess_tap(best.x, best.y)
+            return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
             screen = "tic_select"
@@ -647,6 +883,7 @@ func _input(event: InputEvent) -> void:
     else:
         if point.y < 65 and point.x < 130:
             screen = "home"
+            _load_ludo_board()
             queue_redraw()
             return
         for i in range(3):
