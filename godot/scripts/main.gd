@@ -1438,8 +1438,9 @@ func _sf_sync_controls() -> void:
     for i in range(sf_fields.size()):
         var field := sf_fields[i]
         field.visible = active
+        var field_width := maxf(150.0, size.x - 164.0)
         field.position = Vector2(140.0, top + i * gap_y)
-        field.size = Vector2(maxf(150.0, size.x - 164.0), 34.0)
+        field.size = Vector2(field_width * 3.0, 34.0 / 3.0)
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
