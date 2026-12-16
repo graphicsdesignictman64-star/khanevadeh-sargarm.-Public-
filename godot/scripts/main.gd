@@ -68,6 +68,7 @@ var board_rect := Rect2()
 var cell_size := 0.0
 var die_rect := Rect2()
 var ui_font: FontFile
+var ui_bold_font: FontFile
 var sfx_player: AudioStreamPlayer
 var board_viewport: SubViewport
 var board_3d: Node3D
@@ -123,8 +124,10 @@ var sf_admin_save: Button
 
 func _ready() -> void:
     randomize()
+    if ResourceLoader.exists("res://fonts/Vazirmatn-Regular.ttf"):
+        ui_font = load("res://fonts/Vazirmatn-Regular.ttf") as FontFile
     if ResourceLoader.exists("res://fonts/Vazirmatn-Bold.ttf"):
-        ui_font = load("res://fonts/Vazirmatn-Bold.ttf") as FontFile
+        ui_bold_font = load("res://fonts/Vazirmatn-Bold.ttf") as FontFile
     sfx_player = AudioStreamPlayer.new()
     sfx_player.volume_db = 0.0
     sfx_player.bus = "Master"
@@ -1160,6 +1163,13 @@ func _text(value: String, rect: Rect2, size: int, color: Color, align: Horizonta
     draw_string_outline(font, baseline, value, align, rect.size.x, size, 2, Color("#07111f"))
     draw_string(font, baseline, value, align, rect.size.x, size, color)
 
+func _text_bold(value: String, rect: Rect2, size: int, color: Color, align: HorizontalAlignment = HORIZONTAL_ALIGNMENT_LEFT) -> void:
+    var font: Font = ui_bold_font if ui_bold_font != null else (ui_font if ui_font != null else ThemeDB.fallback_font)
+    var y := rect.position.y + (rect.size.y - size) * 0.5 + size
+    var baseline := Vector2(rect.position.x, y)
+    draw_string_outline(font, baseline, value, align, rect.size.x, size, 2, Color("#07111f"))
+    draw_string(font, baseline, value, align, rect.size.x, size, color)
+
 func _panel(rect: Rect2, color: Color, radius: float) -> void:
     var style := StyleBoxFlat.new()
     style.bg_color = color
@@ -1434,17 +1444,11 @@ func _sf_sync_controls() -> void:
     var active := screen == "sf_entry"
     var top := 246.0
     var gap_y := 52.0
-    var column_gap := 16.0
-    var column_width := (size.x - 100.0 - column_gap) / 2.0
     for i in range(sf_fields.size()):
         var field := sf_fields[i]
         field.visible = active
-        var column := i % 2
-        var row := i / 2
-        var column_x := 42.0 + column * (column_width + column_gap)
-        var field_width := maxf(70.0, column_width - 76.0)
-        field.position = Vector2(column_x, top + row * gap_y)
-        field.size = Vector2(field_width, 34.0)
+        field.position = Vector2(140.0, top + i * gap_y)
+        field.size = Vector2(maxf(170.0, size.x - 170.0), 30.0)
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
@@ -1621,14 +1625,9 @@ func _draw_sf(size: Vector2) -> void:
     elif screen == "sf_entry":
         var sf_current_name := NetworkManager.local_player_name if NetworkManager.is_connected_to_room() else "بازیکن " + str(sf_player_index + 1)
         _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
-        var column_gap := 16.0
-        var column_width := (size.x - 100.0 - column_gap) / 2.0
         for i in range(SF_CATEGORIES.size()):
-            var column := i % 2
-            var row := i / 2
-            var column_x := 42.0 + column * (column_width + column_gap)
-            var y := 244.0 + row * 52.0
-            _text(SF_CATEGORIES[i], Rect2(column_x + column_width - 68.0, y, 66.0, 34.0), 15, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
+            var y := 244.0 + i * 52.0
+            _text_bold(SF_CATEGORIES[i], Rect2(62.0, y, 70.0, 34.0), 19, Color("#26364a"), HORIZONTAL_ALIGNMENT_RIGHT)
         _panel(Rect2(70, 850, size.x - 140, 62), Color("#d6e4d6"), 8)
         _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
