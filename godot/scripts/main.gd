@@ -256,7 +256,7 @@ func _sync_network_controls() -> void:
     network_status_label.size = Vector2(size.x - 64, 130)
 
 func _draw_network(size: Vector2) -> void:
-    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
+    _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
     _text("بازی با گوشی‌های دیگر", Rect2(24, 115, size.x - 48, 58), 34, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("هر دو گوشی به یک وای‌فای یا هات‌اسپات وصل باشند.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _text("یک اتاق بساز یا اتاق‌های پیدا‌شده را انتخاب کن؛ نیازی به واردکردن IP نیست.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
@@ -553,6 +553,10 @@ func _draw() -> void:
     else:
         _draw_ludo(size)
 
+func _draw_icon_button(label: String, rect: Rect2, tint: Color = GOLD) -> void:
+    _panel(rect, Color("#263f60"), 12)
+    _text(label, rect.grow(-3.0), 19, tint, HORIZONTAL_ALIGNMENT_CENTER)
+
 func _draw_home(size: Vector2) -> void:
     _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("بازی‌های دورهمی، با یک لمس", Rect2(24, 120, size.x - 48, 38), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -587,7 +591,7 @@ func _ludo_option_rect(index: int, size: Vector2) -> Rect2:
     return Rect2(24.0 + index * (width + gap), 166.0, width, 42.0)
 
 func _draw_ludo(size: Vector2) -> void:
-    _text("‹ بازگشت", Rect2(18, 22, 115, 38), 18, GOLD)
+    _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
     _text("منچ", Rect2(120, 22, size.x - 240, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 68, size.x - 48, 42), Color("#1b2b46"), 18)
     draw_circle(Vector2(48, 89), 9, COLORS[current_player])
@@ -643,7 +647,7 @@ func _start_chess() -> void:
     queue_redraw()
 
 func _draw_chess(size: Vector2) -> void:
-    _text("‹ بازگشت", Rect2(18, 22, 135, 48), 21, GOLD)
+    _draw_icon_button("⌂ خانه", Rect2(14, 14, 154, 54))
     _text("شطرنج", Rect2(150, 22, size.x - 180, 48), 31, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 82, size.x - 48, 62), Color("#263f60"), 18)
     var chess_turn_label := chess_status
@@ -682,7 +686,7 @@ func _draw_chess(size: Vector2) -> void:
                 draw_string(ThemeDB.fallback_font, rect.position + Vector2(cell - 13, cell - 3), "abcdefgh"[file], HORIZONTAL_ALIGNMENT_LEFT, -1, 12, Color("#4b392b"))
     _panel(Rect2(24, size.y - 100, size.x - 48, 62), Color("#263f60"), 18)
     _text("مهره را لمس کن، سپس خانه مقصد را انتخاب کن", Rect2(32, size.y - 94, size.x - 64, 50), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("شروع دوباره", Rect2(size.x - 165, size.y - 158, 145, 42), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _draw_icon_button("↻ شروع دوباره", Rect2(size.x - 174, size.y - 158, 154, 48))
 
 func _chess_piece(file: int, rank: int) -> String:
     if file < 0 or file > 7 or rank < 0 or rank > 7:
@@ -881,7 +885,7 @@ func _start_tic(board_size: int) -> void:
     call_deferred("_net_publish_state")
 
 func _draw_tic(size: Vector2) -> void:
-    _text("‹ انتخاب اندازه", Rect2(18, 22, 170, 48), 20, GOLD)
+    _draw_icon_button("↩ برگشت", Rect2(14, 14, 154, 54))
     _text("دوز " + str(tic_size) + " × " + str(tic_size), Rect2(180, 22, size.x - 360, 48), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     if tic_winner == 1:
         var winner_x_name := str(sf_network_names[network_tic_x_index]) if NetworkManager.is_connected_to_room() and sf_network_names.size() > network_tic_x_index else "بازیکن X"
@@ -915,7 +919,7 @@ func _draw_tic(size: Vector2) -> void:
                 draw_arc(rect.get_center(), cell_w * 0.29, 0, TAU, 48, Color("#2677c9"), maxf(5.0, cell_w * 0.075), true)
     if tic_winner != 0:
         _panel(Rect2(90, 1060, size.x - 180, 100), Color("#31506b"), 20)
-        _text("شروع دوباره", Rect2(100, 1070, size.x - 200, 80), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _draw_icon_button("↻ بازی دوباره", Rect2(90, 1060, size.x - 180, 100), CREAM)
     else:
         _text("برای گذاشتن X یا O خانه‌ای خالی را لمس کن", Rect2(24, 1090, size.x - 48, 54), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -1158,6 +1162,26 @@ func _input(event: InputEvent) -> void:
             screen = "home"
             queue_redraw()
         return
+    var size := get_viewport_rect().size
+    # Handle navigation before multiplayer turn checks.
+    if screen == "ludo" and Rect2(14, 14, 142, 54).has_point(point):
+        screen = "home"
+        _load_ludo_board()
+        queue_redraw()
+        return
+    if screen == "chess" and Rect2(14, 14, 154, 54).has_point(point):
+        screen = "home"
+        _load_ludo_board()
+        queue_redraw()
+        return
+    if screen == "tic" and Rect2(14, 14, 178, 54).has_point(point):
+        screen = "tic_select"
+        queue_redraw()
+        return
+    if screen == "tic_select" and Rect2(14, 14, 154, 54).has_point(point):
+        screen = "home"
+        queue_redraw()
+        return
     if NetworkManager.is_connected_to_room():
         if screen == "tic":
             var expected_tic_index := network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index
@@ -1169,7 +1193,6 @@ func _input(event: InputEvent) -> void:
                 return
         if screen == "ludo" and not network_active_slots.is_empty() and network_local_index >= 0 and network_active_slots[network_local_index] != current_player:
             return
-    var size := get_viewport_rect().size
     if screen == "home":
         var gap := 14.0
         var w := (size.x - 48.0 - gap) / 2.0
@@ -1552,7 +1575,7 @@ func _draw_sf(size: Vector2) -> void:
             if sf_selected_players == i + 2:
                 draw_rect(r, Color("#7d9aab"), false, 3)
         _panel(Rect2(70, 535, size.x - 140, 64), Color("#d6e4d6"), 8)
-        _text("شروع بازی", Rect2(70, 535, size.x - 140, 64), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("▶ شروع بازی", Rect2(70, 535, size.x - 140, 64), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
         _panel(Rect2(70, 620, size.x - 140, 64), Color("#e8dfc9"), 8)
         _text("ورود تولیدکننده", Rect2(70, 620, size.x - 140, 64), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_entry":
@@ -1562,7 +1585,7 @@ func _draw_sf(size: Vector2) -> void:
             var y := 244 + i * 52
             _text(SF_CATEGORIES[i], Rect2(62, y, 104, 42), 16, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
         _panel(Rect2(70, 850, size.x - 140, 62), Color("#d6e4d6"), 8)
-        _text("ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
         _text("بخش تولیدکننده", Rect2(70, 230, size.x - 140, 60), 26, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         _text("رمز ورود بخش مدیریت را وارد کن.", Rect2(65, 300, size.x - 130, 75), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -1582,7 +1605,7 @@ func _draw_sf(size: Vector2) -> void:
             _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, result_row_height - 4.0), 20, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
         var next_round_rect := Rect2(70, size.y - 105.0, size.x - 140, 64)
         _panel(next_round_rect, Color("#d6e4d6"), 8)
-        _text("دور بعد", next_round_rect, 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("↻ دور بعد", next_round_rect, 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     _text(sf_notice, Rect2(40, size.y - 78, size.x - 80, 48), 16, Color("#fff4df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _sf_handle_input(point: Vector2, size: Vector2) -> void:
