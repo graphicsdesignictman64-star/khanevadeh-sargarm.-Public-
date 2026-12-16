@@ -857,7 +857,7 @@ func _tic_select_large_rect(size: Vector2) -> Rect2:
 func _draw_tic_select(size: Vector2) -> void:
     var small_rect := _tic_select_small_rect(size)
     var large_rect := _tic_select_large_rect(size)
-    _text("‹ بازگشت", Rect2(18, 22, 130, 48), 22, GOLD)
+    _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
     _text("انتخاب اندازه دوز", Rect2(24, size.y * 0.12, size.x - 48, 62), 38, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("قبل از شروع، صفحه بازی را انتخاب کن", Rect2(24, size.y * 0.22, size.x - 48, 44), 21, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(small_rect, Color("#263f60"), 24)
@@ -1557,7 +1557,7 @@ func _sf_add_word() -> void:
 
 func _draw_sf(size: Vector2) -> void:
     draw_rect(Rect2(Vector2.ZERO, size), Color("#26364a"))
-    _text("‹ بازگشت", Rect2(18, 18, 130, 48), 20, GOLD)
+    _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
     # A warm sheet of ruled notebook paper.
     var paper := Rect2(22, 86, size.x - 44, size.y - 120)
     _panel(paper, Color("#f7f0dc"), 12)
