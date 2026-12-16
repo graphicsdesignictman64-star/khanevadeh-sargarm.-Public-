@@ -1235,8 +1235,13 @@ func _input(event: InputEvent) -> void:
             var local := point - chess_board_rect.position
             var file := clampi(int(local.x / cell), 0, 7)
             var rank := clampi(int(local.y / cell), 0, 7)
+            var turn_before_tap := chess_white_turn
             _chess_tap(file, rank)
-            call_deferred("_net_publish_state")
+            # Selecting a piece is local UI state; only broadcast after a completed move.
+            # Broadcasting selection caused the receiving peer to clear its selection,
+            # which prevented the second player from completing a move.
+            if chess_white_turn != turn_before_tap:
+                call_deferred("_net_publish_state")
             return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
@@ -1403,8 +1408,8 @@ func _sf_sync_controls() -> void:
     for i in range(sf_fields.size()):
         var field := sf_fields[i]
         field.visible = active
-        field.position = Vector2(174.0, top + i * gap_y)
-        field.size = Vector2(size.x - 222.0, 42.0)
+        field.position = Vector2(140.0, top + i * gap_y)
+        field.size = Vector2(maxf(150.0, size.x - 164.0), 34.0)
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
@@ -1583,7 +1588,7 @@ func _draw_sf(size: Vector2) -> void:
         _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(SF_CATEGORIES.size()):
             var y := 244 + i * 52
-            _text(SF_CATEGORIES[i], Rect2(62, y, 104, 42), 16, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
+            _text(SF_CATEGORIES[i], Rect2(62, y, 68, 34), 16, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
         _panel(Rect2(70, 850, size.x - 140, 62), Color("#d6e4d6"), 8)
         _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
