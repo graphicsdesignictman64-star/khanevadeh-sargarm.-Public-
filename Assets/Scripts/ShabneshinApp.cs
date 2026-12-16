@@ -68,7 +68,8 @@ public class ShabneshinApp : MonoBehaviour
         var content=new GameObject("Page",typeof(RectTransform),typeof(VerticalLayoutGroup),typeof(ContentSizeFitter));content.transform.SetParent(scroll.transform,false);
         page=content.GetComponent<RectTransform>();page.anchorMin=new Vector2(0,1);page.anchorMax=new Vector2(1,1);page.pivot=new Vector2(.5f,1);
         var layout=content.GetComponent<VerticalLayoutGroup>();layout.padding=new RectOffset(12,12,16,36);layout.spacing=20;layout.childControlWidth=true;layout.childControlHeight=true;layout.childForceExpandWidth=true;layout.childForceExpandHeight=false;
-        content.GetComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;sr.content=page;sr.horizontal=false;sr.vertical=true;
+        content.GetComponent<ContentSizeFitter>().verticalFit=ContentSizeFitter.FitMode.PreferredSize;
+        var scrollRect=scroll.GetComponent<ScrollRect>();scrollRect.content=page;scrollRect.horizontal=false;scrollRect.vertical=true;
     }
     void Stretch(RectTransform r){r.anchorMin=Vector2.zero;r.anchorMax=Vector2.one;r.offsetMin=Vector2.zero;r.offsetMax=Vector2.zero;}
     void Clear(){for(int i=page.childCount-1;i>=0;i--)Destroy(page.GetChild(i).gameObject);}
