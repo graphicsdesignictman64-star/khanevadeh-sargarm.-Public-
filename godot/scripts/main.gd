@@ -239,21 +239,50 @@ func _sync_network_controls() -> void:
         return
     var size := get_viewport_rect().size
     var active := screen == "network"
+    var connected := NetworkManager.is_connected_to_room()
+    var game_chosen := not NetworkManager.selected_game.is_empty()
     network_root.visible = active
-    network_name_input.position = Vector2(36, 235)
-    network_name_input.size = Vector2(size.x - 72, 56)
-    network_host_button.position = Vector2(36, 330)
-    network_host_button.size = Vector2(size.x - 72, 64)
-    network_rooms_option.position = Vector2(36, 420)
-    network_rooms_option.size = Vector2(size.x - 72, 64)
-    network_refresh_button.position = Vector2(36, 505)
-    network_refresh_button.size = Vector2(size.x - 72, 58)
-    network_join_button.position = Vector2(36, 585)
-    network_join_button.size = Vector2(size.x - 72, 64)
-    network_close_button.position = Vector2(36, 665)
-    network_close_button.size = Vector2(size.x - 72, 58)
-    network_status_label.position = Vector2(32, 745)
-    network_status_label.size = Vector2(size.x - 64, 130)
+
+    network_name_input.visible = active
+    network_name_input.position = Vector2(36, 285)
+    network_name_input.size = Vector2(size.x - 72, 54)
+
+    network_host_button.visible = active and not connected
+    network_host_button.position = Vector2(36, 365)
+    network_host_button.size = Vector2(size.x - 72, 58)
+    network_rooms_option.visible = active and not connected
+    network_rooms_option.position = Vector2(36, 445)
+    network_rooms_option.size = Vector2(size.x - 72, 58)
+    network_refresh_button.visible = active and not connected
+    network_refresh_button.position = Vector2(36, 520)
+    network_refresh_button.size = Vector2(size.x - 72, 54)
+    network_join_button.visible = active and not connected
+    network_join_button.position = Vector2(36, 595)
+    network_join_button.size = Vector2(size.x - 72, 58)
+
+    network_close_button.visible = active and connected
+    network_close_button.position = Vector2(36, 365)
+    network_close_button.size = Vector2(size.x - 72, 54)
+
+    network_game_option.visible = active and connected and NetworkManager.is_host() and not game_chosen
+    network_game_option.position = Vector2(36, 455)
+    network_game_option.size = Vector2(size.x - 72, 58)
+    network_start_game_button.visible = active and connected and NetworkManager.is_host() and not game_chosen
+    network_start_game_button.position = Vector2(36, 530)
+    network_start_game_button.size = Vector2(size.x - 72, 58)
+
+    var choosing_color := active and connected and game_chosen
+    network_color_option.visible = choosing_color
+    network_color_option.position = Vector2(36, 475)
+    network_color_option.size = Vector2(size.x - 72, 58)
+    network_color_button.visible = choosing_color
+    network_color_button.position = Vector2(36, 550)
+    network_color_button.size = Vector2(size.x - 72, 58)
+    network_lobby_label.visible = active and connected
+    network_lobby_label.position = Vector2(30, 635)
+    network_lobby_label.size = Vector2(size.x - 60, 170)
+    network_status_label.position = Vector2(32, 850)
+    network_status_label.size = Vector2(size.x - 64, 100)
 
 func _draw_network(size: Vector2) -> void:
     _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
