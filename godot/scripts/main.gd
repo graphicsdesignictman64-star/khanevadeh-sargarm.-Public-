@@ -1432,15 +1432,19 @@ func _sf_sync_controls() -> void:
         return
     var size := get_viewport_rect().size
     var active := screen == "sf_entry"
-    var left := 66.0
     var top := 246.0
     var gap_y := 52.0
+    var column_gap := 16.0
+    var column_width := (size.x - 100.0 - column_gap) / 2.0
     for i in range(sf_fields.size()):
         var field := sf_fields[i]
         field.visible = active
-        var field_width := maxf(150.0, size.x - 164.0)
-        field.position = Vector2(140.0, top + i * gap_y)
-        field.size = Vector2(field_width * 3.0, 34.0 / 3.0)
+        var column := i % 2
+        var row := i / 2
+        var column_x := 42.0 + column * (column_width + column_gap)
+        var field_width := maxf(70.0, column_width - 76.0)
+        field.position = Vector2(column_x, top + row * gap_y)
+        field.size = Vector2(field_width, 34.0)
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
@@ -1617,9 +1621,14 @@ func _draw_sf(size: Vector2) -> void:
     elif screen == "sf_entry":
         var sf_current_name := NetworkManager.local_player_name if NetworkManager.is_connected_to_room() else "بازیکن " + str(sf_player_index + 1)
         _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
+        var column_gap := 16.0
+        var column_width := (size.x - 100.0 - column_gap) / 2.0
         for i in range(SF_CATEGORIES.size()):
-            var y := 244 + i * 52
-            _text(SF_CATEGORIES[i], Rect2(62, y, 68, 34), 16, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
+            var column := i % 2
+            var row := i / 2
+            var column_x := 42.0 + column * (column_width + column_gap)
+            var y := 244.0 + row * 52.0
+            _text(SF_CATEGORIES[i], Rect2(column_x + column_width - 68.0, y, 66.0, 34.0), 15, Color("#34465c"), HORIZONTAL_ALIGNMENT_RIGHT)
         _panel(Rect2(70, 850, size.x - 140, 62), Color("#d6e4d6"), 8)
         _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
