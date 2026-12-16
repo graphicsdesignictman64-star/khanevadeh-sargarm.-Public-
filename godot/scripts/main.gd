@@ -357,6 +357,7 @@ func _net_lobby_updated(lobby: Dictionary) -> void:
             elif game_id == "sf":
                 _sf_open_setup()
         queue_redraw()
+    _sync_network_controls()
 
 func _sf_network_round_ready(rows: Array) -> void:
     sf_answers = rows.duplicate(true)
