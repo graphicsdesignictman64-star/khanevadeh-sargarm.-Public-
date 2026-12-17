@@ -653,7 +653,7 @@ func _draw_icon_button(label: String, rect: Rect2, tint: Color = GOLD) -> void:
 
 func _draw_home(size: Vector2) -> void:
     _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("بازی‌های دورهمی، با یک لمس", Rect2(24, 120, size.x - 48, 38), 22, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("همه بازی‌ها آفلاین و روی همین گوشی قابل بازی‌اند", Rect2(24, 120, size.x - 48, 38), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 170, size.x - 48, 205), Color("#263f60"), 28)
     draw_circle(Vector2(size.x * 0.5, 255), 66, Color("#345b80"))
     _draw_die(Vector2(size.x * 0.5, 255), 1.0, 5)
@@ -670,9 +670,9 @@ func _draw_home(size: Vector2) -> void:
         draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
         _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, w - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
         _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _text("برای بازی لمس کن", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
-    _text("🌐 بازی شبکه‌ای آفلاین", Rect2(34, size.y - 76, size.x - 68, 32), 19, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("اتصال چندگوشی با بلوتوث (اختیاری)", Rect2(34, size.y - 76, size.x - 68, 32), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
