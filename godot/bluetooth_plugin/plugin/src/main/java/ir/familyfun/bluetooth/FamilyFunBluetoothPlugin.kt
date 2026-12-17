@@ -54,8 +54,11 @@ class FamilyFunBluetoothPlugin(godot: Godot) : GodotPlugin(godot) {
                         val socket = server?.accept() ?: break
                         clients.add(socket)
                         events.add("{\"type\":\"connected\",\"role\":\"client\"}")
-                        readLoop(socket)
-                        clients.remove(socket)
+                        thread(name = "FamilyFun-BT-client") {
+                            readLoop(socket)
+                            clients.remove(socket)
+                            try { socket.close() } catch (_: Exception) { }
+                        }
                     }
                 } catch (_: Exception) { events.add("{\"type\":\"disconnected\"}") }
             }
