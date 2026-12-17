@@ -5,6 +5,10 @@ on:
     paths:
       - "godot/bluetooth_plugin/**"
       - ".github/workflows/bluetooth-plugin.yml"
+  pull_request:
+    paths:
+      - "godot/bluetooth_plugin/**"
+      - ".github/workflows/bluetooth-plugin.yml"
   workflow_dispatch:
 permissions:
   contents: read
