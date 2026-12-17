@@ -95,7 +95,7 @@ jobs:
           template_version="$(cat "$(dirname "$template")/version.txt")"
           test -n "$template_version"
           mkdir -p godot/android
-          printf '%s\\n' "$template_version" > godot/android/.build_version
+          printf '%s\n' "$template_version" > godot/android/.build_version
           echo "Installed Android build template version: $template_version"
           test -s godot/android/.build_version
       - name: Validate Godot project
