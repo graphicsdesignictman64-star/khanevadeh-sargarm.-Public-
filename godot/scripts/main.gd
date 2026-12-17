@@ -254,7 +254,16 @@ func _on_bluetooth_event(event: Dictionary) -> void:
     if event_type == "connected":
         bluetooth_ui_connected = true
         var role := "گوشی به میزبان وصل شد." if not bluetooth_ui_hosting else "یک گوشی به میزبان وصل شد."
-        network_status_label.text = role + " (فعلاً آزمایش اتصال؛ همگام‌سازی بازی هنوز کامل نشده)"
+        network_status_label.text = role + " در حال بررسی ارسال پیام…"
+        if not bluetooth_ui_hosting:
+            BluetoothBridge.send_message(JSON.stringify({"type":"ping","name":network_name_input.text.strip_edges()}))
+    elif event_type == "message":
+        var payload: Variant = JSON.parse_string(str(event.get("data", "")))
+        if payload is Dictionary:
+            if str(payload.get("type", "")) == "ping" and bluetooth_ui_hosting:
+                BluetoothBridge.send_message(JSON.stringify({"type":"pong"}))
+            elif str(payload.get("type", "")) == "pong":
+                network_status_label.text = "ارسال و دریافت پیام بلوتوث موفق بود؛ همگام‌سازی بازی‌ها هنوز تکمیل نشده."
     elif event_type == "disconnected":
         bluetooth_ui_connected = false
         network_status_label.text = "اتصال بلوتوث قطع شد."
