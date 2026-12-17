@@ -1,7 +1,7 @@
 name: Validate Godot project
 on:
   push:
-    branches: [main]
+    branches: [main, bluetooth-classic-transport]
     paths:
       - "godot/**"
       - ".github/workflows/godot-validation.yml"
