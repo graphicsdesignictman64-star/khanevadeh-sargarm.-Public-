@@ -27,16 +27,16 @@ class FamilyFunBluetoothPlugin(godot: Godot) : GodotPlugin(godot) {
 
     private fun permitted(): Boolean {
         if (Build.VERSION.SDK_INT < 31) return true
-        return activity.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED &&
-            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED &&
-            activity.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED
+        return (activity?.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED) &&
+            (activity?.checkSelfPermission(Manifest.permission.BLUETOOTH_SCAN) == PackageManager.PERMISSION_GRANTED) &&
+            (activity?.checkSelfPermission(Manifest.permission.BLUETOOTH_ADVERTISE) == PackageManager.PERMISSION_GRANTED)
     }
 
     @UsedByGodot fun isAvailable(): Boolean = adapter != null
     @UsedByGodot fun hasPermissions(): Boolean = permitted()
     @UsedByGodot fun requestPermissions() {
-        if (Build.VERSION.SDK_INT >= 31) runOnHostThread {
-            activity.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE), 7301)
+        if (Build.VERSION.SDK_INT >= 31) activity?.runOnUiThread {
+            activity?.requestPermissions(arrayOf(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_ADVERTISE), 7301)
         }
     }
     @UsedByGodot fun pairedDevices(): String {
