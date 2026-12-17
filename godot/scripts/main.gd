@@ -504,15 +504,13 @@ func _create_tic_select_controls() -> void:
         button.text = ""
         button.flat = true
         button.focus_mode = Control.FOCUS_NONE
-        button.mouse_filter = Control.MOUSE_FILTER_STOP
+        button.mouse_filter = Control.MOUSE_FILTER_IGNORE
         button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
         button.modulate = Color(1, 1, 1, 0)
         tic_select_root.add_child(button)
-    tic_small_button.pressed.connect(func(): _start_tic(3))
-    tic_large_button.pressed.connect(func(): _start_tic(5))
     _sync_tic_select_controls()
 
 func _sync_tic_select_controls() -> void:
@@ -616,6 +614,8 @@ func _move_path_clear(player: int, pawn: int, distance: int) -> bool:
     return true
 
 func _new_game() -> void:
+    moving = false
+    rolling = false
     pawn_steps.clear()
     for player in range(4):
         pawn_steps.append([-1, -1, -1, -1])
@@ -651,6 +651,14 @@ func _draw_icon_button(label: String, rect: Rect2, tint: Color = GOLD) -> void:
     _panel(rect, Color("#263f60"), 12)
     _text(label, rect.grow(-3.0), 19, tint, HORIZONTAL_ALIGNMENT_CENTER)
 
+func _home_tile_rect(index: int, size: Vector2) -> Rect2:
+    var gap_x := 14.0
+    var gap_y := maxf(10.0, size.y * 0.012)
+    var width := (size.x - 48.0 - gap_x) / 2.0
+    var height := minf(174.0, size.y * 0.14)
+    var top := size.y * 0.355
+    return Rect2(24.0 + (index % 2) * (width + gap_x), top + (index / 2) * (height + gap_y), width, height)
+
 func _draw_home(size: Vector2) -> void:
     _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("همه بازی‌ها آفلاین و روی همین گوشی قابل بازی‌اند", Rect2(24, 120, size.x - 48, 38), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -659,13 +667,10 @@ func _draw_home(size: Vector2) -> void:
     _draw_die(Vector2(size.x * 0.5, 255), 1.0, 5)
     _text("بازی کن، بخند، کنار هم باش", Rect2(36, 326, size.x - 72, 32), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("بازی‌ها", Rect2(30, 408, size.x - 60, 42), 27, CREAM)
-    var gap := 14.0
-    var w := (size.x - 48.0 - gap) / 2.0
-    var h := 174.0
     var labels := ["منچ", "دوز", "شطرنج", "اسم‌فامیل"]
     var symbols := ["●", "×  ○", "♞", "✎"]
     for i in range(4):
-        var rect := Rect2(24 + (i % 2) * (w + gap), 455 + (i / 2) * (h + 14), w, h)
+        var rect := _home_tile_rect(i, size)
         _panel(rect, PANEL, 22)
         draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
         _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, w - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
@@ -749,7 +754,7 @@ func _draw_chess(size: Vector2) -> void:
         var chess_turn_index := network_chess_white_index if chess_white_turn else 1 - network_chess_white_index
         chess_turn_label = "نوبت " + str(sf_network_names[chess_turn_index])
     _text(chess_turn_label, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    var side := minf(size.x - 32.0, size.y - 300.0)
+    var side := minf(size.x - 32.0, size.y - 360.0)
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
     var cell := side / 8.0
     var glyphs := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
@@ -1247,12 +1252,12 @@ func _input(event: InputEvent) -> void:
     var point := Vector2.ZERO
     var pressed := false
     if event is InputEventScreenTouch and event.pressed:
-        point = event.position
+        point = make_input_local(event).position
         pressed = true
     elif event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_LEFT:
         point = make_input_local(event).position
         pressed = true
-    if not pressed or moving or rolling:
+    if not pressed or (screen == "ludo" and (moving or rolling)):
         return
     if screen == "home" and point.y > get_viewport_rect().size.y - 100:
         screen = "network"
@@ -1295,11 +1300,8 @@ func _input(event: InputEvent) -> void:
         if screen == "ludo" and not network_active_slots.is_empty() and network_local_index >= 0 and network_active_slots[network_local_index] != current_player:
             return
     if screen == "home":
-        var gap := 14.0
-        var w := (size.x - 48.0 - gap) / 2.0
-        var h := 174.0
         for i in range(4):
-            var rect := Rect2(24 + (i % 2) * (w + gap), 455 + (i / 2) * (h + 14), w, h)
+            var rect := _home_tile_rect(i, size)
             if rect.has_point(point):
                 if i == 0:
                     screen = "ludo"
@@ -1321,6 +1323,10 @@ func _input(event: InputEvent) -> void:
             queue_redraw()
         elif NetworkManager.is_connected_to_room() and not NetworkManager.is_host():
             return
+        elif _tic_select_small_rect(size).has_point(point):
+            _start_tic(3)
+        elif _tic_select_large_rect(size).has_point(point):
+            _start_tic(5)
         return
     elif screen == "chess":
         if point.y < 105 and point.x < 165:
