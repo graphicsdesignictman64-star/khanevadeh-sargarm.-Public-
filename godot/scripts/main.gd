@@ -253,7 +253,7 @@ func _on_bluetooth_event(event: Dictionary) -> void:
     var event_type := str(event.get("type", ""))
     if event_type == "connected":
         bluetooth_ui_connected = true
-        var role := "گوشی به میزبان وصل شد." if str(event.get("role", "")) == "client" else "یک گوشی به میزبان وصل شد."
+        var role := "گوشی به میزبان وصل شد." if not bluetooth_ui_hosting else "یک گوشی به میزبان وصل شد."
         network_status_label.text = role + " (فعلاً آزمایش اتصال؛ همگام‌سازی بازی هنوز کامل نشده)"
     elif event_type == "disconnected":
         bluetooth_ui_connected = false
@@ -344,7 +344,7 @@ func _draw_network(size: Vector2) -> void:
     _text("بازی با گوشی‌های دیگر", Rect2(24, 115, size.x - 48, 58), 34, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("اتصال مستقیم بلوتوث؛ بدون اینترنت، وای‌فای یا هات‌اسپات.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _text("ابتدا گوشی‌ها را در تنظیمات بلوتوث اندروید جفت کن، سپس یکی میزبان شود.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("وضعیت: " + NetworkManager.connection_status, Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("وضعیت بلوتوث: " + ("متصل" if bluetooth_ui_connected else ("میزبان آماده اتصال" if bluetooth_ui_hosting else "قطع")), Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _net_lobby_updated(lobby: Dictionary) -> void:
     var names: Array = []
