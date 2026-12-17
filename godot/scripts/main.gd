@@ -254,7 +254,7 @@ func _on_bluetooth_event(event: Dictionary) -> void:
     if event_type == "connected":
         bluetooth_ui_connected = true
         var role := "گوشی به میزبان وصل شد." if str(event.get("role", "")) == "client" else "یک گوشی به میزبان وصل شد."
-        network_status_label.text = role + " (فعلاً آزمایش اتصال؛ همگام‌سازی بازی هنوز کامل نشده)“
+        network_status_label.text = role + " (فعلاً آزمایش اتصال؛ همگام‌سازی بازی هنوز کامل نشده)"
     elif event_type == "disconnected":
         bluetooth_ui_connected = false
         network_status_label.text = "اتصال بلوتوث قطع شد."
@@ -293,7 +293,7 @@ func _sync_network_controls() -> void:
         return
     var size := get_viewport_rect().size
     var active := screen == "network"
-    var connected := bluetooth_ui_connected
+    var connected := bluetooth_ui_connected or bluetooth_ui_hosting
     var game_chosen := false
     network_root.visible = active
 
@@ -333,7 +333,7 @@ func _sync_network_controls() -> void:
     network_color_button.position = Vector2(36, 550)
     network_color_button.size = Vector2(size.x - 72, 58)
     network_lobby_label.visible = active and connected
-    network_lobby_label.text = "اتصال بلوتوث برقرار است. انتقال پیام و همگام‌سازی بازی‌ها در مرحله بعدی توسعه است." if connected else "برای اتصال، ابتدا گوشی‌ها را در تنظیمات اندروید Pair کن."
+    network_lobby_label.text = ("میزبان بلوتوث آماده است؛ منتظر اتصال گوشی دیگر…" if bluetooth_ui_hosting and not bluetooth_ui_connected else "اتصال بلوتوث برقرار است. انتقال پیام و همگام‌سازی بازی‌ها در مرحله بعدی توسعه است.") if connected else "برای اتصال، ابتدا گوشی‌ها را در تنظیمات اندروید Pair کن."
     network_lobby_label.position = Vector2(30, 635)
     network_lobby_label.size = Vector2(size.x - 60, 170)
     network_status_label.position = Vector2(32, 850)
