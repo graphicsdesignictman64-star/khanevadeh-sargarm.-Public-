@@ -26,10 +26,12 @@ jobs:
           gradle-version: "8.6"
       - name: Build Android plugin
         working-directory: godot/bluetooth_plugin
-        run: gradle :plugin:assembleDebug --no-daemon
+        run: gradle :plugin:assembleDebug :plugin:assembleRelease --no-daemon
       - name: Upload debug AAR
         uses: actions/upload-artifact@v4
         with:
           name: familyfun-bluetooth-debug-aar
-          path: godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar
+          path: |
+            godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar
+            godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-release.aar
           if-no-files-found: error
