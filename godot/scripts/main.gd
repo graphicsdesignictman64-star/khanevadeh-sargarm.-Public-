@@ -999,8 +999,10 @@ func _draw_tic(size: Vector2) -> void:
         var tic_turn_index := network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index
         var tic_turn_name := str(sf_network_names[tic_turn_index]) if NetworkManager.is_connected_to_room() and sf_network_names.size() >= 2 else "بازیکن " + ("X" if tic_turn == 1 else "O")
         _text("نوبت " + tic_turn_name, Rect2(24, 100, size.x - 48, 58), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    var side := minf(size.x - 64.0, size.y * 0.66)
-    tic_board_rect = Rect2((size.x - side) * 0.5, 260, side, side)
+    var board_top := minf(260.0, maxf(160.0, size.y * 0.20))
+    var side := minf(size.x - 64.0, size.y - board_top - 150.0)
+    side = maxf(180.0, side)
+    tic_board_rect = Rect2((size.x - side) * 0.5, board_top, side, side)
     _panel(tic_board_rect.grow(9), Color("#263f60"), 16)
     var cell_w := side / float(tic_size)
     for row in range(tic_size):
@@ -1016,11 +1018,12 @@ func _draw_tic(size: Vector2) -> void:
                 draw_line(Vector2(rect.end.x - inset, rect.position.y + inset), Vector2(rect.position.x + inset, rect.end.y - inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
             elif mark == 2:
                 draw_arc(rect.get_center(), cell_w * 0.29, 0, TAU, 48, Color("#2677c9"), maxf(5.0, cell_w * 0.075), true)
+    var bottom_action := Rect2(90, size.y - 112.0, size.x - 180.0, 82.0)
     if tic_winner != 0:
-        _panel(Rect2(90, 1060, size.x - 180, 100), Color("#31506b"), 20)
-        _draw_icon_button("↻ بازی دوباره", Rect2(90, 1060, size.x - 180, 100), CREAM)
+        _panel(bottom_action, Color("#31506b"), 20)
+        _draw_icon_button("↻ بازی دوباره", bottom_action, CREAM)
     else:
-        _text("برای گذاشتن X یا O خانه‌ای خالی را لمس کن", Rect2(24, 1090, size.x - 48, 54), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("برای گذاشتن X یا O خانه‌ای خالی را لمس کن", Rect2(24, size.y - 88.0, size.x - 48.0, 54.0), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _tic_get_winning_cells(row: int, col: int, player: int) -> Array:
     var target := 3 if tic_size == 3 else 4
@@ -1334,7 +1337,7 @@ func _input(event: InputEvent) -> void:
             _load_ludo_board()
             queue_redraw()
             return
-        if point.y > 1050 and point.x > size.x * 0.55:
+        if Rect2(size.x - 174.0, size.y - 158.0, 154.0, 48.0).has_point(point):
             _start_chess()
             return
         if chess_board_rect.has_point(point):
@@ -1356,7 +1359,7 @@ func _input(event: InputEvent) -> void:
             queue_redraw()
             return
         if tic_winner != 0 or tic_cells.count(0) == 0:
-            if point.y > 1030 and point.y < 1175:
+            if Rect2(90.0, size.y - 112.0, size.x - 180.0, 82.0).has_point(point):
                 if not NetworkManager.is_connected_to_room() or NetworkManager.is_host():
                     _start_tic(tic_size)
             return
