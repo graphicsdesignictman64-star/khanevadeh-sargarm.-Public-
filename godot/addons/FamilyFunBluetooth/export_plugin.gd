@@ -1,7 +1,7 @@
 @tool
 extends EditorPlugin
 
-var export_plugin: AndroidBluetoothExportPlugin
+var export_plugin: EditorExportPlugin
 
 
 func _enter_tree() -> void:
