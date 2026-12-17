@@ -6,6 +6,8 @@ signal bluetooth_event(event: Dictionary)
 
 var _plugin: Object = null
 var available := false
+var connected := false
+var hosting := false
 
 
 func _ready() -> void:
@@ -25,6 +27,13 @@ func _process(_delta: float) -> void:
 			break
 		var parsed: Variant = JSON.parse_string(raw)
 		if parsed is Dictionary:
+			var event_type := str(parsed.get("type", ""))
+			if event_type == "connected":
+				connected = true
+			elif event_type == "disconnected" or event_type == "error":
+				connected = false
+				if event_type == "disconnected":
+					hosting = false
 			bluetooth_event.emit(parsed)
 
 
@@ -50,11 +59,18 @@ func get_paired_devices() -> Array[Dictionary]:
 
 
 func start_host() -> bool:
-	return _plugin != null and has_permissions() and bool(_plugin.call("startHost"))
+	if _plugin == null or not has_permissions():
+		return false
+	hosting = bool(_plugin.call("startHost"))
+	connected = false
+	return hosting
 
 
 func connect_to_device(address: String) -> bool:
-	return _plugin != null and has_permissions() and bool(_plugin.call("connect", address))
+	if _plugin == null or not has_permissions():
+		return false
+	hosting = false
+	return bool(_plugin.call("connect", address))
 
 
 func send_message(message: String) -> bool:
@@ -64,3 +80,5 @@ func send_message(message: String) -> bool:
 func stop() -> void:
 	if _plugin != null:
 		_plugin.call("stop")
+	connected = false
+	hosting = false
