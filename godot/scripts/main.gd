@@ -673,9 +673,9 @@ func _draw_home(size: Vector2) -> void:
         var rect := _home_tile_rect(i, size)
         _panel(rect, PANEL, 22)
         draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
-        _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, w - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
-        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, w - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, w - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, rect.size.x - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
+        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, rect.size.x - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
     _text("اتصال چندگوشی با بلوتوث (اختیاری)", Rect2(34, size.y - 76, size.x - 68, 32), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
