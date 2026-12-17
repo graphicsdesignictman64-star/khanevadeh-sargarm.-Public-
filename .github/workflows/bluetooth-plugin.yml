@@ -80,7 +80,20 @@ jobs:
           godot --headless --editor --path godot --import --quit
           sed -i '/^\[gui\]/a theme/custom="res://theme.tres"' godot/project.godot
       - name: Install Godot Android build template
-        run: godot --headless --editor --path godot --install-android-build-template --quit
+        run: |
+          godot --headless --path godot --install-android-build-template --quit
+          if [ ! -f godot/android/build/build.gradle ]; then
+            echo "Godot CLI did not populate the project template; extracting the matching 4.3 template directly."
+            template="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
+            test -n "$template" && test -f "$template"
+            mkdir -p godot/android/build
+            unzip -oq "$template" -d godot/android/build
+          fi
+          test -f godot/android/build/build.gradle || {
+            echo "Android Gradle build template is still missing."
+            find godot/android -maxdepth 3 -type f -print 2>/dev/null || true
+            exit 1
+          }
       - name: Validate Godot project
         run: |
           set -o pipefail
