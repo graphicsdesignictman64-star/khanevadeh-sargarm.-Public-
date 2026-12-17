@@ -4,6 +4,8 @@ on:
     branches: [bluetooth-classic-transport]
     paths:
       - "godot/bluetooth_plugin/**"
+      - "godot/scripts/**"
+      - "godot/project.godot"
       - ".github/workflows/bluetooth-plugin.yml"
   pull_request:
     paths:
