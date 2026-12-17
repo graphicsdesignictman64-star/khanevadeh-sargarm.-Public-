@@ -73,11 +73,12 @@ jobs:
           mkdir -p godot/fonts
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Regular.ttf" -o godot/fonts/Vazirmatn-Regular.ttf
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
+      - name: Import Godot project resources
+        run: godot --headless --editor --path godot --quit
       - name: Install Godot Android build template
         run: godot --headless --editor --path godot --install-android-build-template --quit
-      - name: Import and validate Godot project
+      - name: Validate Godot project
         run: |
-          godot --headless --editor --path godot --quit
           set -o pipefail
           godot --headless --path godot --quit-after 3 --verbose 2>&1 | tee /tmp/godot-bluetooth-startup.log
           if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-bluetooth-startup.log; then
