@@ -68,13 +68,13 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           EOF
-      - name: Install Godot Android build template
-        run: godot --headless --editor --path godot --install-android-build-template --quit
       - name: Download Persian fonts
         run: |
           mkdir -p godot/fonts
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Regular.ttf" -o godot/fonts/Vazirmatn-Regular.ttf
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
+      - name: Install Godot Android build template
+        run: godot --headless --editor --path godot --install-android-build-template --quit
       - name: Import and validate Godot project
         run: |
           godot --headless --editor --path godot --quit
