@@ -1,4 +1,4 @@
-name: Build Bluetooth Android plugin
+name: Build Bluetooth Android plugin # APK build for latest offline gameplay fixes
 on:
   push:
     branches: [bluetooth-classic-transport]
