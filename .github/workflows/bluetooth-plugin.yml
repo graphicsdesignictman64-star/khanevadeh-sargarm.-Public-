@@ -27,7 +27,7 @@ jobs:
       - name: Build Android plugin
         working-directory: godot/bluetooth_plugin
         run: gradle :plugin:assembleDebug :plugin:assembleRelease --no-daemon
-      - name: Upload debug AAR
+      - name: Upload Bluetooth AAR binaries
         uses: actions/upload-artifact@v4
         with:
           name: familyfun-bluetooth-debug-aar
@@ -35,3 +35,63 @@ jobs:
             godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar
             godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-release.aar
           if-no-files-found: error
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: ''
+      - name: Install Android packages
+        run: |
+          sdkmanager --install "platform-tools" "cmdline-tools;latest" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Set up Godot 4.3 and export templates
+        uses: chickensoft-games/setup-godot@v1
+        with:
+          version: 4.3.0
+          use-dotnet: false
+          include-templates: true
+      - name: Prepare Bluetooth plugin for Godot export
+        run: |
+          mkdir -p godot/addons/FamilyFunBluetooth/bin
+          cp godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar godot/addons/FamilyFunBluetooth/bin/plugin-debug.aar
+          cp godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-release.aar godot/addons/FamilyFunBluetooth/bin/plugin-release.aar
+          printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/FamilyFunBluetooth/plugin.cfg")\n' >> godot/project.godot
+          sed -i 's|gradle_build/use_gradle_build=false|gradle_build/use_gradle_build=true|' godot/export_presets.cfg
+      - name: Configure Android signing
+        run: |
+          mkdir -p "$HOME/.config/godot" "$HOME/.android"
+          keytool -genkeypair -v -keystore "$HOME/.android/debug.keystore" -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          cat > "$HOME/.config/godot/editor_settings-4.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/android_sdk_path = "/usr/local/lib/android/sdk"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/debug_keystore = "$HOME/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+      - name: Install Godot Android build template
+        run: godot --headless --editor --path godot --install-android-build-template --quit
+      - name: Download Persian fonts
+        run: |
+          mkdir -p godot/fonts
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Regular.ttf" -o godot/fonts/Vazirmatn-Regular.ttf
+          curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
+      - name: Import and validate Godot project
+        run: |
+          godot --headless --editor --path godot --quit
+          set -o pipefail
+          godot --headless --path godot --quit-after 3 --verbose 2>&1 | tee /tmp/godot-bluetooth-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-bluetooth-startup.log; then
+            echo "Godot startup reported errors; refusing to publish APK."
+            exit 1
+          fi
+      - name: Export Bluetooth-enabled Android APK
+        run: |
+          mkdir -p godot/build
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" godot --headless --verbose --path godot --export-debug "Android" build/family-fun-bluetooth-debug.apk
+      - name: Upload Bluetooth-enabled APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-fun-bluetooth-debug-apk
+          path: godot/build/family-fun-bluetooth-debug.apk
+          if-no-files-found: error
+          retention-days: 30
