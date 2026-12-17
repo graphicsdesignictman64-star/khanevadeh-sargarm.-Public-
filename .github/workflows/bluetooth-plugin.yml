@@ -74,7 +74,11 @@ jobs:
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Regular.ttf" -o godot/fonts/Vazirmatn-Regular.ttf
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
       - name: Import Godot project resources
-        run: godot --headless --editor --path godot --quit
+        run: |
+          # Avoid loading the custom theme before Godot has imported the downloaded TTF font.
+          sed -i '/^theme\/custom=/d' godot/project.godot
+          godot --headless --editor --path godot --import --quit
+          sed -i '/^\[gui\]/a theme/custom="res://theme.tres"' godot/project.godot
       - name: Install Godot Android build template
         run: godot --headless --editor --path godot --install-android-build-template --quit
       - name: Validate Godot project
