@@ -573,6 +573,10 @@ func _draw() -> void:
     draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
     if screen == "home":
         _draw_home(size)
+    elif screen == "help":
+        _draw_help(size)
+    elif screen == "about":
+        _draw_about(size)
     elif screen == "network":
         _draw_network(get_viewport_rect().size)
     elif screen == "tic_select":
@@ -615,8 +619,42 @@ func _draw_home(size: Vector2) -> void:
         _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, rect.size.x - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
         _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, rect.size.x - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
         _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
-    _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
-    _text("اتصال چندگوشی با وای‌فای یا هات‌اسپات", Rect2(34, size.y - 76, size.x - 68, 32), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, size.y - 142, size.x - 48, 40), Color("#24495b"), 14)
+    _text("اتصال چندگوشی با وای‌فای یا هات‌اسپات", Rect2(34, size.y - 138, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    var footer_gap := 8.0
+    var footer_width := (size.x - 48.0 - footer_gap * 2.0) / 3.0
+    var footer_y := size.y - 88.0
+    var footer_labels := ["راهنما", "درباره ما", "خروج"]
+    var footer_colors := [Color("#315b78"), Color("#315b78"), Color("#75424b")]
+    for i in range(3):
+        var footer_rect := Rect2(24.0 + i * (footer_width + footer_gap), footer_y, footer_width, 54.0)
+        _panel(footer_rect, footer_colors[i], 14)
+        _text(footer_labels[i], footer_rect.grow(-3.0), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+
+func _draw_help(size: Vector2) -> void:
+    _draw_icon_button("⌂ بازگشت", Rect2(14, 14, 154, 54))
+    _text("راهنمای بازی", Rect2(24, 100, size.x - 48, 60), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    var offline_rect := Rect2(24, 190, size.x - 48, 260)
+    _panel(offline_rect, PANEL, 20)
+    _text("بازی آفلاین", Rect2(42, 208, size.x - 84, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
+    _text("• از صفحه اصلی یکی از چهار بازی منچ، دوز، شطرنج یا اسم‌وفامیل را انتخاب کن.\n• بازی آفلاین روی همین گوشی انجام می‌شود و به اینترنت یا وای‌فای نیاز ندارد.\n• در منچ تعداد بازیکنان را انتخاب کن؛ در دوز اندازه صفحه را مشخص کن.\n• برای شروع دوباره یا برگشت به صفحه اصلی از دکمه‌های داخل بازی استفاده کن.", Rect2(42, 258, size.x - 84, 175), 19, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+    var online_rect := Rect2(24, 475, size.x - 48, 300)
+    _panel(online_rect, PANEL, 20)
+    _text("بازی آنلاین چندگوشی", Rect2(42, 493, size.x - 84, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
+    _text("• همه گوشی‌ها را به یک شبکه وای‌فای یا هات‌اسپات وصل کنید.\n• از صفحه اصلی «اتصال چندگوشی» را باز کنید.\n• یک نفر اتاق بسازد؛ بقیه جست‌وجو کنند و به اتاق وصل شوند.\n• میزبان بازی را انتخاب می‌کند و بازیکنان وارد بازی می‌شوند.\n• برای بازی آنلاین، اینترنت لازم نیست؛ اتصال مشترک وای‌فای/هات‌اسپات کافی است.", Rect2(42, 543, size.x - 84, 215), 19, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+
+func _draw_about(size: Vector2) -> void:
+    _draw_icon_button("⌂ بازگشت", Rect2(14, 14, 154, 54))
+    _text("درباره ما", Rect2(24, 150, size.x - 48, 65), 36, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(30, 260, size.x - 60, 260), PANEL, 24)
+    _text("خانواده سرگرم", Rect2(50, 300, size.x - 100, 58), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("مجموعه‌ای از بازی‌های دورهمی برای ساختن لحظه‌های شاد کنار خانواده و دوستان.", Rect2(55, 375, size.x - 110, 75), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("شماره تماس: ۰۹۱۹۱۵۲۴۲۴۵", Rect2(35, 570, size.x - 70, 60), 24, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+
+func _home_footer_button_rect(index: int, size: Vector2) -> Rect2:
+    var gap := 8.0
+    var width := (size.x - 48.0 - gap * 2.0) / 3.0
+    return Rect2(24.0 + index * (width + gap), size.y - 88.0, width, 54.0)
 
 func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
@@ -1201,16 +1239,33 @@ func _input(event: InputEvent) -> void:
         pressed = true
     if not pressed or (screen == "ludo" and (moving or rolling)):
         return
-    if screen == "home" and point.y > get_viewport_rect().size.y - 100:
-        screen = "network"
-        queue_redraw()
+    var size := get_viewport_rect().size
+    if screen == "home":
+        if point.y > size.y - 100.0:
+            for i in range(3):
+                if _home_footer_button_rect(i, size).has_point(point):
+                    if i == 0:
+                        screen = "help"
+                    elif i == 1:
+                        screen = "about"
+                    else:
+                        get_tree().quit()
+                    queue_redraw()
+                    return
+        if point.y > size.y - 155.0 and point.y < size.y - 98.0:
+            screen = "network"
+            queue_redraw()
+            return
+    if screen == "help" or screen == "about":
+        if Rect2(14, 14, 170, 60).has_point(point):
+            screen = "home"
+            queue_redraw()
         return
     if screen == "network":
         if point.y < 100 and point.x < 160:
             screen = "home"
             queue_redraw()
         return
-    var size := get_viewport_rect().size
     # Handle navigation before multiplayer turn checks.
     if screen == "ludo" and Rect2(14, 14, 142, 54).has_point(point):
         screen = "home"
