@@ -43,8 +43,6 @@ var network_start_game_button: Button
 var network_color_option: OptionButton
 var network_color_button: Button
 var network_lobby_label: Label
-var bluetooth_ui_connected := false
-var bluetooth_ui_hosting := false
 var sf_network_submitted := false
 var sf_network_waiting := false
 var sf_network_names: Array = []
@@ -166,18 +164,18 @@ func _create_network_controls() -> void:
     network_name_input.text = NetworkManager.local_player_name
     network_root.add_child(network_name_input)
     network_host_button = Button.new()
-    network_host_button.text = "میزبان بلوتوث شو"
+    network_host_button.text = "ساخت اتاق"
     network_root.add_child(network_host_button)
     network_rooms_option = OptionButton.new()
     network_root.add_child(network_rooms_option)
     network_refresh_button = Button.new()
-    network_refresh_button.text = "نمایش گوشی‌های جفت‌شده"
+    network_refresh_button.text = "جست‌وجوی دوباره اتاق‌ها"
     network_root.add_child(network_refresh_button)
     network_join_button = Button.new()
-    network_join_button.text = "اتصال بلوتوث به گوشی انتخاب‌شده"
+    network_join_button.text = "اتصال به اتاق انتخاب‌شده"
     network_root.add_child(network_join_button)
     network_close_button = Button.new()
-    network_close_button.text = "قطع بلوتوث"
+    network_close_button.text = "قطع اتصال"
     network_root.add_child(network_close_button)
     network_game_option = OptionButton.new()
     network_game_option.add_item("منچ")
@@ -205,40 +203,19 @@ func _create_network_controls() -> void:
     network_root.add_child(network_status_label)
     network_name_input.text_submitted.connect(func(value: String): NetworkManager.set_local_player_name(value))
     network_name_input.focus_exited.connect(func(): NetworkManager.set_local_player_name(network_name_input.text))
-    BluetoothBridge.bluetooth_event.connect(_on_bluetooth_event)
     network_host_button.pressed.connect(func():
-        if not BluetoothBridge.available:
-            network_status_label.text = "افزونه بلوتوث در این نسخه فعال نیست."
-            return
-        if not BluetoothBridge.has_permissions():
-            BluetoothBridge.request_permissions()
-            network_status_label.text = "مجوز بلوتوث را در پنجره اندروید تأیید کن و دوباره بزن."
-            return
-        bluetooth_ui_hosting = BluetoothBridge.start_host()
-        network_status_label.text = "گوشی میزبان آماده است؛ گوشی‌های جفت‌شده می‌توانند متصل شوند." if bluetooth_ui_hosting else "ساخت میزبان بلوتوث ناموفق بود."
+        NetworkManager.set_local_player_name(network_name_input.text)
+        var err: Error = NetworkManager.host_room()
+        if err == OK:
+            network_status_label.text = "اتاق ساخته شد؛ گوشی‌های دیگر می‌توانند آن را پیدا کنند."
     )
-    network_refresh_button.pressed.connect(_refresh_bluetooth_devices)
+    network_refresh_button.pressed.connect(func(): NetworkManager.start_discovery())
     network_join_button.pressed.connect(func():
         var index := network_rooms_option.selected
-        if index < 0 or index >= network_rooms_option.item_count:
-            network_status_label.text = "ابتدا یک گوشی جفت‌شده را انتخاب کن."
-            return
-        if not BluetoothBridge.has_permissions():
-            BluetoothBridge.request_permissions()
-            network_status_label.text = "مجوز بلوتوث را تأیید کن و دوباره اتصال را بزن."
-            return
-        var address := str(network_rooms_option.get_item_metadata(index))
-        network_status_label.text = "در حال اتصال بلوتوث…"
-        if not BluetoothBridge.connect_to_device(address):
-            network_status_label.text = "شروع اتصال بلوتوث ناموفق بود."
+        if index >= 0 and index < NetworkManager.discovered_rooms.size():
+            NetworkManager.connect_to_room(NetworkManager.discovered_rooms[index])
     )
-    network_close_button.pressed.connect(func():
-        BluetoothBridge.stop()
-        bluetooth_ui_connected = false
-        bluetooth_ui_hosting = false
-        network_status_label.text = "بلوتوث قطع شد."
-        _sync_network_controls()
-    )
+    network_close_button.pressed.connect(func(): NetworkManager.close_room())
     network_start_game_button.pressed.connect(func():
         var game_ids := ["ludo","tic","chess","sf"]
         NetworkManager.host_select_game(game_ids[network_game_option.selected])
@@ -247,44 +224,7 @@ func _create_network_controls() -> void:
     NetworkManager.status_changed.connect(func(message: String): network_status_label.text = message)
     NetworkManager.rooms_updated.connect(_network_rooms_updated)
     _sync_network_controls()
-    _refresh_bluetooth_devices()
-
-func _on_bluetooth_event(event: Dictionary) -> void:
-    var event_type := str(event.get("type", ""))
-    if event_type == "connected":
-        bluetooth_ui_connected = true
-        var role := "گوشی به میزبان وصل شد." if not bluetooth_ui_hosting else "یک گوشی به میزبان وصل شد."
-        network_status_label.text = role + " در حال بررسی ارسال پیام…"
-        if not bluetooth_ui_hosting:
-            BluetoothBridge.send_message(JSON.stringify({"type":"ping","name":network_name_input.text.strip_edges()}))
-    elif event_type == "message":
-        var payload: Variant = JSON.parse_string(str(event.get("data", "")))
-        if payload is Dictionary:
-            if str(payload.get("type", "")) == "ping" and bluetooth_ui_hosting:
-                BluetoothBridge.send_message(JSON.stringify({"type":"pong"}))
-            elif str(payload.get("type", "")) == "pong":
-                network_status_label.text = "ارسال و دریافت پیام بلوتوث موفق بود؛ همگام‌سازی بازی‌ها هنوز تکمیل نشده."
-    elif event_type == "disconnected":
-        bluetooth_ui_connected = false
-        network_status_label.text = "اتصال بلوتوث قطع شد."
-    elif event_type == "error":
-        network_status_label.text = "خطای بلوتوث: " + str(event.get("message", "نامشخص"))
-    _sync_network_controls()
-
-func _refresh_bluetooth_devices() -> void:
-    if not BluetoothBridge.available:
-        network_status_label.text = "افزونه بلوتوث هنوز در خروجی اندروید نصب نشده است."
-        return
-    if not BluetoothBridge.has_permissions():
-        BluetoothBridge.request_permissions()
-        network_status_label.text = "برای دیدن گوشی‌های جفت‌شده، مجوز بلوتوث را تأیید کن."
-        return
-    network_rooms_option.clear()
-    var devices := BluetoothBridge.get_paired_devices()
-    for device in devices:
-        network_rooms_option.add_item(str(device.get("name", "گوشی")))
-        network_rooms_option.set_item_metadata(network_rooms_option.item_count - 1, str(device.get("address", "")))
-    network_status_label.text = "گوشی جفت‌شده‌ای پیدا نشد؛ ابتدا از تنظیمات اندروید جفت‌سازی کن." if devices.is_empty() else str(devices.size()) + " گوشی جفت‌شده پیدا شد."
+    NetworkManager.start_discovery()
 
 func _network_rooms_updated(rooms: Array) -> void:
     if network_rooms_option == null:
@@ -302,8 +242,8 @@ func _sync_network_controls() -> void:
         return
     var size := get_viewport_rect().size
     var active := screen == "network"
-    var connected := bluetooth_ui_connected or bluetooth_ui_hosting
-    var game_chosen := false
+    var connected := NetworkManager.is_connected_to_room()
+    var game_chosen := not NetworkManager.selected_game.is_empty()
     network_root.visible = active
 
     network_name_input.visible = active
@@ -327,14 +267,14 @@ func _sync_network_controls() -> void:
     network_close_button.position = Vector2(36, 365)
     network_close_button.size = Vector2(size.x - 72, 54)
 
-    network_game_option.visible = false
+    network_game_option.visible = active and connected and NetworkManager.is_host() and not game_chosen
     network_game_option.position = Vector2(36, 455)
     network_game_option.size = Vector2(size.x - 72, 58)
-    network_start_game_button.visible = false
+    network_start_game_button.visible = active and connected and NetworkManager.is_host() and not game_chosen
     network_start_game_button.position = Vector2(36, 530)
     network_start_game_button.size = Vector2(size.x - 72, 58)
 
-    var choosing_color := false
+    var choosing_color := active and connected and game_chosen
     network_color_option.visible = choosing_color
     network_color_option.position = Vector2(36, 475)
     network_color_option.size = Vector2(size.x - 72, 58)
@@ -342,7 +282,6 @@ func _sync_network_controls() -> void:
     network_color_button.position = Vector2(36, 550)
     network_color_button.size = Vector2(size.x - 72, 58)
     network_lobby_label.visible = active and connected
-    network_lobby_label.text = ("میزبان بلوتوث آماده است؛ منتظر اتصال گوشی دیگر…" if bluetooth_ui_hosting and not bluetooth_ui_connected else "اتصال بلوتوث برقرار است. انتقال پیام و همگام‌سازی بازی‌ها در مرحله بعدی توسعه است.") if connected else "برای اتصال، ابتدا گوشی‌ها را در تنظیمات اندروید Pair کن."
     network_lobby_label.position = Vector2(30, 635)
     network_lobby_label.size = Vector2(size.x - 60, 170)
     network_status_label.position = Vector2(32, 850)
@@ -351,9 +290,9 @@ func _sync_network_controls() -> void:
 func _draw_network(size: Vector2) -> void:
     _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
     _text("بازی با گوشی‌های دیگر", Rect2(24, 115, size.x - 48, 58), 34, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("اتصال مستقیم بلوتوث؛ بدون اینترنت، وای‌فای یا هات‌اسپات.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
-    _text("ابتدا گوشی‌ها را در تنظیمات بلوتوث اندروید جفت کن، سپس یکی میزبان شود.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("وضعیت بلوتوث: " + ("متصل" if bluetooth_ui_connected else ("میزبان آماده اتصال" if bluetooth_ui_hosting else "قطع")), Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("هر دو گوشی به یک وای‌فای یا هات‌اسپات وصل باشند.", Rect2(30, 200, size.x - 60, 70), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("یک اتاق بساز یا اتاق‌های پیدا‌شده را انتخاب کن؛ نیازی به واردکردن IP نیست.", Rect2(30, 265, size.x - 60, 60), 18, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("وضعیت: " + NetworkManager.connection_status, Rect2(24, 900, size.x - 48, 80), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _net_lobby_updated(lobby: Dictionary) -> void:
     var names: Array = []
@@ -677,7 +616,7 @@ func _draw_home(size: Vector2) -> void:
         _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, rect.size.x - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
         _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, size.y - 88, size.x - 48, 54), Color("#24495b"), 18)
-    _text("اتصال چندگوشی با بلوتوث (اختیاری)", Rect2(34, size.y - 76, size.x - 68, 32), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("اتصال چندگوشی با وای‌فای یا هات‌اسپات", Rect2(34, size.y - 76, size.x - 68, 32), 18, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
