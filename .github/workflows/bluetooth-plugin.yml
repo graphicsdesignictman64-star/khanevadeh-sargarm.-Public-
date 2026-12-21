@@ -1,4 +1,5 @@
 name: Build Wi-Fi Android APK
+# Rebuild after offline navigation and Persian UI fixes
 on:
   push:
     branches: [bluetooth-classic-transport]
