@@ -1,46 +1,22 @@
-name: Build Bluetooth Android plugin # APK build for latest offline gameplay fixes
+name: Build Wi-Fi Android APK
 on:
   push:
     branches: [bluetooth-classic-transport]
     paths:
-      - "godot/bluetooth_plugin/**"
-      - "godot/scripts/**"
-      - "godot/project.godot"
-      - ".github/workflows/bluetooth-plugin.yml"
-  pull_request:
-    paths:
-      - "godot/bluetooth_plugin/**"
+      - "godot/**"
       - ".github/workflows/bluetooth-plugin.yml"
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  build-plugin:
+  build-android:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.6"
-      - name: Build Android plugin
-        working-directory: godot/bluetooth_plugin
-        run: gradle :plugin:assembleDebug :plugin:assembleRelease --no-daemon
-      - name: Upload Bluetooth AAR binaries
-        uses: actions/upload-artifact@v4
-        with:
-          name: familyfun-bluetooth-debug-aar
-          path: |
-            godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar
-            godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-release.aar
-          if-no-files-found: error
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: ''
+          with:
+            packages: ''
       - name: Install Android packages
         run: |
           sdkmanager --install "platform-tools" "cmdline-tools;latest" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
@@ -50,13 +26,6 @@ jobs:
           version: 4.3.0
           use-dotnet: false
           include-templates: true
-      - name: Prepare Bluetooth plugin for Godot export
-        run: |
-          mkdir -p godot/addons/FamilyFunBluetooth/bin
-          cp godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-debug.aar godot/addons/FamilyFunBluetooth/bin/plugin-debug.aar
-          cp godot/bluetooth_plugin/plugin/build/outputs/aar/plugin-release.aar godot/addons/FamilyFunBluetooth/bin/plugin-release.aar
-          printf '\n[editor_plugins]\nenabled=PackedStringArray("res://addons/FamilyFunBluetooth/plugin.cfg")\n' >> godot/project.godot
-          sed -i 's|gradle_build/use_gradle_build=false|gradle_build/use_gradle_build=true|' godot/export_presets.cfg
       - name: Configure Android signing
         run: |
           mkdir -p "$HOME/.config/godot" "$HOME/.android"
@@ -77,7 +46,6 @@ jobs:
           curl -L --fail --retry 3 "https://raw.githubusercontent.com/rastikerdar/vazirmatn/master/fonts/ttf/Vazirmatn-Bold.ttf" -o godot/fonts/Vazirmatn-Bold.ttf
       - name: Import Godot project resources
         run: |
-          # Avoid loading the custom theme before Godot has imported the downloaded TTF font.
           sed -i '/^theme\/custom=/d' godot/project.godot
           godot --headless --editor --path godot --import --quit
           sed -i '/^\[gui\]/a theme/custom="res://theme.tres"' godot/project.godot
@@ -87,35 +55,30 @@ jobs:
           template="$(find "$HOME/.local/share/godot/export_templates" -name android_source.zip -print -quit)"
           test -n "$template" && test -f "$template"
           if [ ! -f godot/android/build/build.gradle ]; then
-            echo "Godot CLI did not populate the project template; extracting the matching 4.3 template directly."
             mkdir -p godot/android/build
             unzip -oq "$template" -d godot/android/build
           fi
           test -f godot/android/build/build.gradle
-          # Godot 4.3 checks this marker in the android/ project root before
-          # starting a Gradle export. The editor normally creates it itself.
           template_version="$(cat "$(dirname "$template")/version.txt")"
           test -n "$template_version"
           mkdir -p godot/android
-          printf '%s\n' "$template_version" > godot/android/.build_version
-          echo "Installed Android build template version: $template_version"
-          test -s godot/android/.build_version
+          printf '%s\\n' "$template_version" > godot/android/.build_version
       - name: Validate Godot project
         run: |
           set -o pipefail
-          godot --headless --path godot --quit-after 3 --verbose 2>&1 | tee /tmp/godot-bluetooth-startup.log
-          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-bluetooth-startup.log; then
+          godot --headless --path godot --quit-after 3 --verbose 2>&1 | tee /tmp/godot-startup.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-startup.log; then
             echo "Godot startup reported errors; refusing to publish APK."
             exit 1
           fi
-      - name: Export Bluetooth-enabled Android APK
+      - name: Export Wi-Fi Android APK
         run: |
           mkdir -p godot/build
-          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" godot --headless --verbose --path godot --export-debug "Android" build/family-fun-bluetooth-debug.apk
-      - name: Upload Bluetooth-enabled APK
+          GODOT_ANDROID_KEYSTORE_DEBUG_PATH="$HOME/.android/debug.keystore" GODOT_ANDROID_KEYSTORE_DEBUG_USER="androiddebugkey" GODOT_ANDROID_KEYSTORE_DEBUG_PASSWORD="android" godot --headless --verbose --path godot --export-debug "Android" build/family-fun-wifi-debug.apk
+      - name: Upload Wi-Fi APK
         uses: actions/upload-artifact@v4
         with:
-          name: family-fun-bluetooth-debug-apk
-          path: godot/build/family-fun-bluetooth-debug.apk
+          name: family-fun-wifi-debug-apk
+          path: godot/build/family-fun-wifi-debug.apk
           if-no-files-found: error
           retention-days: 30
