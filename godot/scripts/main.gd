@@ -634,23 +634,46 @@ func _draw_home(size: Vector2) -> void:
 
 func _draw_help(size: Vector2) -> void:
     _draw_icon_button("⌂ بازگشت", Rect2(14, 14, 154, 54))
-    _text("راهنمای بازی", Rect2(24, 100, size.x - 48, 60), 34, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    var offline_rect := Rect2(24, 190, size.x - 48, 260)
-    _panel(offline_rect, PANEL, 20)
-    _text("بازی آفلاین", Rect2(42, 208, size.x - 84, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
-    _text("• از صفحه اصلی یکی از چهار بازی منچ، دوز، شطرنج یا اسم‌وفامیل را انتخاب کن.\n• بازی آفلاین روی همین گوشی انجام می‌شود و به اینترنت یا وای‌فای نیاز ندارد.\n• در منچ تعداد بازیکنان را انتخاب کن؛ در دوز اندازه صفحه را مشخص کن.\n• برای شروع دوباره یا برگشت به صفحه اصلی از دکمه‌های داخل بازی استفاده کن.", Rect2(42, 258, size.x - 84, 175), 19, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
-    var online_rect := Rect2(24, 475, size.x - 48, 300)
-    _panel(online_rect, PANEL, 20)
-    _text("بازی آنلاین چندگوشی", Rect2(42, 493, size.x - 84, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
-    _text("• همه گوشی‌ها را به یک شبکه وای‌فای یا هات‌اسپات وصل کنید.\n• از صفحه اصلی «اتصال چندگوشی» را باز کنید.\n• یک نفر اتاق بسازد؛ بقیه جست‌وجو کنند و به اتاق وصل شوند.\n• میزبان بازی را انتخاب می‌کند و بازیکنان وارد بازی می‌شوند.\n• برای بازی آنلاین، اینترنت لازم نیست؛ اتصال مشترک وای‌فای/هات‌اسپات کافی است.", Rect2(42, 543, size.x - 84, 215), 19, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+    _text_bold("راهنمای بازی", Rect2(24, 96, size.x - 48, 62), 36, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+
+    var offline_rect := Rect2(24, 180, size.x - 48, 300)
+    _panel(offline_rect, PANEL, 22)
+    _text_bold("بازی آفلاین | بدون اینترنت", Rect2(44, 198, size.x - 88, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
+    var offline_lines := [
+        "۱. یکی از چهار بازی صفحه اصلی را انتخاب کن.",
+        "۲. همه بازی‌ها روی همین گوشی اجرا می‌شوند.",
+        "۳. منچ: ۲ تا ۴ نفر؛ دوز: صفحه ۳×۳ یا ۵×۵.",
+        "۴. شطرنج و اسم‌وفامیل هم نوبتی و تک‌گوشی‌اند."
+    ]
+    for i in range(offline_lines.size()):
+        _text(offline_lines[i], Rect2(44, 254 + i * 48, size.x - 88, 38), 18, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
+
+    var online_rect := Rect2(24, 505, size.x - 48, 300)
+    _panel(online_rect, PANEL, 22)
+    _text_bold("بازی چندگوشی با وای‌فای", Rect2(44, 523, size.x - 88, 42), 25, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_RIGHT)
+    var online_lines := [
+        "۱. گوشی‌ها را به یک وای‌فای یا هات‌اسپات وصل کنید.",
+        "۲. در صفحه اصلی «اتصال چندگوشی» را باز کنید.",
+        "۳. یک نفر اتاق بسازد؛ بقیه اتاق را پیدا و وصل شوند.",
+        "۴. میزبان بازی را انتخاب می‌کند.",
+        "برای این روش اینترنت لازم نیست؛ شبکه مشترک کافی است."
+    ]
+    for i in range(online_lines.size()):
+        _text(online_lines[i], Rect2(44, 576 + i * 42, size.x - 88, 36), 17, CREAM, HORIZONTAL_ALIGNMENT_RIGHT)
 
 func _draw_about(size: Vector2) -> void:
     _draw_icon_button("⌂ بازگشت", Rect2(14, 14, 154, 54))
-    _text("درباره ما", Rect2(24, 150, size.x - 48, 65), 36, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
-    _panel(Rect2(30, 260, size.x - 60, 260), PANEL, 24)
-    _text("خانواده سرگرم", Rect2(50, 300, size.x - 100, 58), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("مجموعه‌ای از بازی‌های دورهمی برای ساختن لحظه‌های شاد کنار خانواده و دوستان.", Rect2(55, 375, size.x - 110, 75), 20, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
-    _text("شماره تماس: ۰۹۱۹۱۵۲۴۲۴۵", Rect2(35, 570, size.x - 70, 60), 24, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text_bold("درباره ما", Rect2(24, 112, size.x - 48, 66), 36, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
+
+    var about_rect := Rect2(30, 220, size.x - 60, 370)
+    _panel(about_rect, PANEL, 24)
+    _text_bold("خانواده سرگرم", Rect2(50, 258, size.x - 100, 58), 32, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("بازی‌های ساده و خانوادگی برای لحظه‌های شاد", Rect2(52, 340, size.x - 104, 42), 20, Color("#d5e0ef"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text("کنار دوستان و اعضای خانواده.", Rect2(52, 384, size.x - 104, 42), 20, Color("#d5e0ef"), HORIZONTAL_ALIGNMENT_CENTER)
+
+    _panel(Rect2(54, 470, size.x - 108, 82), Color("#24495b"), 18)
+    _text_bold("تماس با ما", Rect2(70, 474, size.x - 140, 30), 17, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
+    _text_bold("۰۹۱۹۱۵۲۴۲۴۵", Rect2(70, 505, size.x - 140, 40), 27, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _home_footer_button_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
@@ -1301,6 +1324,11 @@ func _input(event: InputEvent) -> void:
         for i in range(4):
             var rect := _home_tile_rect(i, size)
             if rect.has_point(point):
+                # Selecting a game from home starts a clean local/offline session.
+                if NetworkManager.is_connected_to_room():
+                    NetworkManager.close_room()
+                network_active_slots.clear()
+                sf_network_names.clear()
                 if i == 0:
                     screen = "ludo"
                     _new_game()
