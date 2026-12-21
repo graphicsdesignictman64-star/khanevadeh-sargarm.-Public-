@@ -602,6 +602,7 @@ func _home_tile_rect(index: int, size: Vector2) -> Rect2:
     var top := size.y * 0.355
     return Rect2(24.0 + (index % 2) * (width + gap_x), top + (index / 2) * (height + gap_y), width, height)
 
+## Home menu footer navigation: help, about, and exit.
 func _draw_home(size: Vector2) -> void:
     _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("همه بازی‌ها آفلاین و روی همین گوشی قابل بازی‌اند", Rect2(24, 120, size.x - 48, 38), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
