@@ -124,6 +124,7 @@ var sf_admin_word: LineEdit
 var sf_admin_save: Button
 
 func _ready() -> void:
+    set_process_input(true)
     randomize()
     if ResourceLoader.exists("res://fonts/Vazirmatn-Regular.ttf"):
         ui_font = load("res://fonts/Vazirmatn-Regular.ttf") as FontFile
@@ -684,12 +685,12 @@ func _home_footer_button_rect(index: int, size: Vector2) -> Rect2:
 func _ludo_player_control_rect(index: int, size: Vector2) -> Rect2:
     var gap := 8.0
     var width := (size.x - 32.0 - gap * 2.0) / 3.0
-    return Rect2(16.0 + index * (width + gap), 116.0, width, 42.0)
+    return Rect2(16.0 + index * (width + gap), 116.0, width, 54.0)
 
 func _ludo_option_rect(index: int, size: Vector2) -> Rect2:
     var gap := 12.0
     var width := (size.x - 48.0 - gap) / 2.0
-    return Rect2(24.0 + index * (width + gap), 166.0, width, 42.0)
+    return Rect2(24.0 + index * (width + gap), 180.0, width, 46.0)
 
 func _draw_ludo(size: Vector2) -> void:
     _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
@@ -710,8 +711,8 @@ func _draw_ludo(size: Vector2) -> void:
     _text("سد: " + ("روشن" if blockades_enabled else "خاموش"), blockade_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش"), capture_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
-    var board_size := minf(size.x - 32.0, size.y * 0.49)
-    board_rect = Rect2((size.x - board_size) * 0.5, 218, board_size, board_size)
+    var board_size := minf(size.x - 32.0, size.y * 0.46)
+    board_rect = Rect2((size.x - board_size) * 0.5, 236, board_size, board_size)
     cell_size = board_size / 15.0
     # The Ludo play surface is rendered by the reusable real 3D stage.
     if board_viewport != null and board_3d != null:
@@ -757,6 +758,7 @@ func _draw_chess(size: Vector2) -> void:
         chess_turn_label = "نوبت " + str(sf_network_names[chess_turn_index])
     _text(chess_turn_label, Rect2(34, 88, size.x - 68, 50), 23, GOLD, HORIZONTAL_ALIGNMENT_CENTER)
     var side := minf(size.x - 32.0, size.y - 360.0)
+    side = maxf(240.0, side)
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
     var cell := side / 8.0
     var glyphs := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
@@ -948,12 +950,12 @@ func _chess_update_status() -> void:
         chess_status = "نوبت " + side_name
 
 func _tic_select_small_rect(size: Vector2) -> Rect2:
-    var card_h := minf(180.0, size.y * 0.15)
-    return Rect2(24.0, size.y * 0.34, size.x - 48.0, card_h)
+    var card_h := minf(196.0, size.y * 0.16)
+    return Rect2(24.0, size.y * 0.30, size.x - 48.0, card_h)
 
 func _tic_select_large_rect(size: Vector2) -> Rect2:
     var small_rect := _tic_select_small_rect(size)
-    return Rect2(24.0, small_rect.end.y + 22.0, size.x - 48.0, small_rect.size.y)
+    return Rect2(24.0, small_rect.end.y + 18.0, size.x - 48.0, small_rect.size.y)
 
 func _draw_tic_select(size: Vector2) -> void:
     var small_rect := _tic_select_small_rect(size)
