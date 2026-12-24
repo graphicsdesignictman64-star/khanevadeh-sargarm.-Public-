@@ -1324,11 +1324,6 @@ func _input(event: InputEvent) -> void:
         for i in range(4):
             var rect := _home_tile_rect(i, size)
             if rect.has_point(point):
-                # Selecting a game from home starts a clean local/offline session.
-                if NetworkManager.is_connected_to_room():
-                    NetworkManager.close_room()
-                network_active_slots.clear()
-                sf_network_names.clear()
                 if i == 0:
                     screen = "ludo"
                     _new_game()
