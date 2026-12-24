@@ -83,6 +83,12 @@ var tic_select_layer: CanvasLayer
 var tic_select_root: Control
 var tic_small_button: Button
 var tic_large_button: Button
+var ludo_select_layer: CanvasLayer
+var ludo_select_root: Control
+var ludo_count_buttons: Array[Button] = []
+var chess_input_layer: CanvasLayer
+var chess_input_root: Control
+var chess_cell_buttons: Array[Button] = []
 var chess_board: Array = []
 var chess_white_turn := true
 var chess_selected := Vector2i(-1, -1)
@@ -142,6 +148,8 @@ func _ready() -> void:
     board_viewport.own_world_3d = true
     add_child(board_viewport)
     _create_tic_select_controls()
+    _create_ludo_input_controls()
+    _create_chess_input_controls()
     _create_network_controls()
     NetworkManager.game_state_received.connect(_net_apply_state)
     NetworkManager.lobby_updated.connect(_net_lobby_updated)
@@ -445,13 +453,15 @@ func _create_tic_select_controls() -> void:
         button.text = ""
         button.flat = true
         button.focus_mode = Control.FOCUS_NONE
-        button.mouse_filter = Control.MOUSE_FILTER_IGNORE
+        button.mouse_filter = Control.MOUSE_FILTER_STOP
         button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
         button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
         button.modulate = Color(1, 1, 1, 0)
         tic_select_root.add_child(button)
+    tic_small_button.pressed.connect(func(): _start_tic(3))
+    tic_large_button.pressed.connect(func(): _start_tic(5))
     _sync_tic_select_controls()
 
 func _sync_tic_select_controls() -> void:
@@ -468,8 +478,108 @@ func _sync_tic_select_controls() -> void:
     tic_small_button.visible = active
     tic_large_button.visible = active
 
+func _create_ludo_input_controls() -> void:
+    ludo_select_layer = CanvasLayer.new()
+    ludo_select_layer.layer = 21
+    add_child(ludo_select_layer)
+    ludo_select_root = Control.new()
+    ludo_select_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    ludo_select_layer.add_child(ludo_select_root)
+    for i in range(3):
+        var button := Button.new()
+        button.text = ""
+        button.flat = true
+        button.focus_mode = Control.FOCUS_NONE
+        button.mouse_filter = Control.MOUSE_FILTER_STOP
+        button.modulate = Color(1, 1, 1, 0)
+        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+        var player_index := i
+        button.pressed.connect(func(): _select_ludo_player_count(player_index))
+        ludo_select_root.add_child(button)
+        ludo_count_buttons.append(button)
+    _sync_ludo_input_controls()
+
+func _select_ludo_player_count(index: int) -> void:
+    if screen != "ludo" or NetworkManager.is_connected_to_room():
+        return
+    player_count = clampi(index + 2, 2, 4)
+    _new_game()
+    queue_redraw()
+
+func _sync_ludo_input_controls() -> void:
+    if ludo_select_root == null:
+        return
+    var size := get_viewport_rect().size
+    var active := screen == "ludo" and not NetworkManager.is_connected_to_room()
+    for i in range(ludo_count_buttons.size()):
+        var button := ludo_count_buttons[i]
+        var rect := _ludo_player_control_rect(i, size)
+        button.position = rect.position
+        button.size = rect.size
+        button.visible = screen == "ludo"
+        button.disabled = not active
+        button.mouse_filter = Control.MOUSE_FILTER_STOP if active else Control.MOUSE_FILTER_IGNORE
+
+func _create_chess_input_controls() -> void:
+    chess_input_layer = CanvasLayer.new()
+    chess_input_layer.layer = 21
+    add_child(chess_input_layer)
+    chess_input_root = Control.new()
+    chess_input_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    chess_input_layer.add_child(chess_input_root)
+    for i in range(64):
+        var button := Button.new()
+        button.text = ""
+        button.flat = true
+        button.focus_mode = Control.FOCUS_NONE
+        button.mouse_filter = Control.MOUSE_FILTER_STOP
+        button.modulate = Color(1, 1, 1, 0)
+        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+        var file := i % 8
+        var rank := int(i / 8)
+        button.pressed.connect(func(): _on_chess_cell_pressed(file, rank))
+        chess_input_root.add_child(button)
+        chess_cell_buttons.append(button)
+    _sync_chess_input_controls()
+
+func _on_chess_cell_pressed(file: int, rank: int) -> void:
+    if screen != "chess":
+        return
+    if NetworkManager.is_connected_to_room():
+        var expected := network_chess_white_index if chess_white_turn else 1 - network_chess_white_index
+        if network_local_index != expected:
+            return
+    var turn_before := chess_white_turn
+    _chess_tap(file, rank)
+    if chess_white_turn != turn_before:
+        call_deferred("_net_publish_state")
+
+func _sync_chess_input_controls() -> void:
+    if chess_input_root == null:
+        return
+    var active := screen == "chess"
+    var cell := chess_board_rect.size.x / 8.0
+    var size := get_viewport_rect().size
+    for i in range(chess_cell_buttons.size()):
+        var button := chess_cell_buttons[i]
+        var file := i % 8
+        var rank := int(i / 8)
+        button.position = chess_board_rect.position + Vector2(file, rank) * cell
+        button.size = Vector2.ONE * cell
+        button.visible = active and chess_board_rect.size.x > 0
+        button.disabled = NetworkManager.is_connected_to_room() and network_local_index != (network_chess_white_index if chess_white_turn else 1 - network_chess_white_index)
+        button.mouse_filter = Control.MOUSE_FILTER_STOP if active else Control.MOUSE_FILTER_IGNORE
+
 func _process(_delta: float) -> void:
     _sync_tic_select_controls()
+    _sync_ludo_input_controls()
+    _sync_chess_input_controls()
     _sf_sync_controls()
     _sync_network_controls()
 
@@ -1342,15 +1452,6 @@ func _input(event: InputEvent) -> void:
         _sf_handle_input(point, size)
         return
     elif screen == "tic_select":
-        if point.y < 100 and point.x < 150:
-            screen = "home"
-            queue_redraw()
-        elif NetworkManager.is_connected_to_room() and not NetworkManager.is_host():
-            return
-        elif _tic_select_small_rect(size).has_point(point):
-            _start_tic(3)
-        elif _tic_select_large_rect(size).has_point(point):
-            _start_tic(5)
         return
     elif screen == "chess":
         if point.y < 105 and point.x < 165:
@@ -1362,17 +1463,6 @@ func _input(event: InputEvent) -> void:
             _start_chess()
             return
         if chess_board_rect.has_point(point):
-            var cell := chess_board_rect.size.x / 8.0
-            var local := point - chess_board_rect.position
-            var file := clampi(int(local.x / cell), 0, 7)
-            var rank := clampi(int(local.y / cell), 0, 7)
-            var turn_before_tap := chess_white_turn
-            _chess_tap(file, rank)
-            # Selecting a piece is local UI state; only broadcast after a completed move.
-            # Broadcasting selection caused the receiving peer to clear its selection,
-            # which prevented the second player from completing a move.
-            if chess_white_turn != turn_before_tap:
-                call_deferred("_net_publish_state")
             return
     elif screen == "tic":
         if point.y < 95 and point.x < 150:
@@ -1412,12 +1502,6 @@ func _input(event: InputEvent) -> void:
                 if _ludo_player_control_rect(network_setting_index, size).has_point(point):
                     return
             if _ludo_option_rect(0, size).has_point(point) or _ludo_option_rect(1, size).has_point(point):
-                return
-        for i in range(3):
-            if _ludo_player_control_rect(i, size).has_point(point):
-                player_count = i + 2
-                _new_game()
-                queue_redraw()
                 return
         if _ludo_option_rect(0, size).has_point(point):
             blockades_enabled = not blockades_enabled
