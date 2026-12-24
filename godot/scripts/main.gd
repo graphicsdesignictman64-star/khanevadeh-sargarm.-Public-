@@ -1,3 +1,4 @@
+# Android APK build trigger; no gameplay changes.
 extends Node2D
 
 const BG := Color("#101b30")
