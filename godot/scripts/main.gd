@@ -446,6 +446,7 @@ func _create_tic_select_controls() -> void:
     tic_select_root = Control.new()
     tic_select_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
     tic_select_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+    tic_select_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     tic_select_layer.add_child(tic_select_root)
     tic_small_button = Button.new()
     tic_large_button = Button.new()
@@ -484,6 +485,7 @@ func _create_ludo_input_controls() -> void:
     add_child(ludo_select_layer)
     ludo_select_root = Control.new()
     ludo_select_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    ludo_select_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     ludo_select_layer.add_child(ludo_select_root)
     for i in range(3):
         var button := Button.new()
@@ -529,6 +531,7 @@ func _create_chess_input_controls() -> void:
     add_child(chess_input_layer)
     chess_input_root = Control.new()
     chess_input_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+    chess_input_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     chess_input_layer.add_child(chess_input_root)
     for i in range(64):
         var button := Button.new()
