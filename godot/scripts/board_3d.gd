@@ -75,14 +75,14 @@ func _cylinder(parent: Node3D, radius: float, height: float, pos: Vector3, color
     return node
 
 func _make_board() -> void:
-    _box(self, Vector3(15.5,0.42,15.5), Vector3(0,-0.30,0), Color("#8e6847"))
-    _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#bda98d"))
+    _box(self, Vector3(15.5,0.42,15.5), Vector3(0,-0.30,0), Color("#06164d"))
+    _box(self, Vector3(15.15,0.12,15.15), Vector3(0,-0.035,0), Color("#0d2d79"))
 
     # Raised colored home quarters with inset ivory pads.
     var yards := [Vector3(-5,0,-5),Vector3(5,0,-5),Vector3(5,0,5),Vector3(-5,0,5)]
     for p in range(4):
         _box(self, Vector3(4.95,0.18,4.95), yards[p] + Vector3(0,0.02,0), COLORS[p].darkened(0.10))
-        _box(self, Vector3(3.45,0.10,3.45), yards[p] + Vector3(0,0.17,0), Color("#d8c6a7"))
+        _box(self, Vector3(3.45,0.10,3.45), yards[p] + Vector3(0,0.17,0), Color("#d8eaff"))
         for slot in HOME_SLOTS[p]:
             var v := _grid(slot)
             _cylinder(self, 0.49, 0.16, Vector3(v.x,0.30,v.z), COLORS[p].darkened(0.04))
@@ -90,7 +90,7 @@ func _make_board() -> void:
     # Individual raised path tiles and colored home lanes.
     for i in range(TRACK.size()):
         var c: Vector2i = TRACK[i]
-        var col := Color("#d6d0c3")
+        var col := Color("#1b5cae")
         for p in range(4):
             if i == STARTS[p]:
                 col = COLORS[p]
@@ -98,13 +98,13 @@ func _make_board() -> void:
         _cylinder(self, 0.43, 0.18, Vector3(v.x,0.18,v.z), col)
         _cylinder(self, 0.31, 0.025, Vector3(v.x,0.285,v.z), col.lightened(0.18))
         if i in SAFE_CELLS:
-            _cylinder(self, 0.105, 0.035, Vector3(v.x,0.315,v.z), Color("#e8b94f"), 20)
+            _cylinder(self, 0.105, 0.035, Vector3(v.x,0.315,v.z), Color("#31e5ff"), 20)
     for p in range(4):
         for c in LANES[p]:
             var v := _grid(Vector2(c))
             _box(self, Vector3(0.88,0.16,0.88), Vector3(v.x,0.16,v.z), COLORS[p].lightened(0.10))
     # Four-piece colored center medallion.
-    _box(self, Vector3(2.75,0.20,2.75), Vector3(0,0.16,0), Color("#fff0d8"))
+    _box(self, Vector3(2.75,0.20,2.75), Vector3(0,0.16,0), Color("#e7f7ff"))
     _box(self, Vector3(1.32,0.08,1.32), Vector3(-0.68,0.31,-0.68), COLORS[0])
     _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,-0.68), COLORS[1])
     _box(self, Vector3(1.32,0.08,1.32), Vector3(0.68,0.31,0.68), COLORS[2])
