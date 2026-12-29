@@ -1,7 +1,7 @@
 name: Build Godot Android APK
 on:
   push:
-    branches: [main]
+    branches: [main, bluetooth-classic-transport]
     paths:
       - "godot/**"
       - ".github/workflows/godot-android-apk.yml"
