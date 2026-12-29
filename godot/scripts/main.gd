@@ -464,7 +464,6 @@ func _create_tic_select_controls() -> void:
         tic_select_root.add_child(button)
     tic_small_button.pressed.connect(_start_tic.bind(3))
     tic_large_button.pressed.connect(_start_tic.bind(5))
-    tic_small_button.pressed.connect(_start_tic.bind(3))
     for i in range(25):
         var cell_button := _make_transparent_button()
         var cell_index := i
