@@ -497,6 +497,7 @@ func _sync_tic_select_controls() -> void:
         button.disabled = not board_active or tic_winner != 0 or (NetworkManager.is_connected_to_room() and network_local_index != (network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index))
         button.mouse_filter = Control.MOUSE_FILTER_STOP if button.visible else Control.MOUSE_FILTER_IGNORE
 
+# Shared transparent hit target; callers bind each cell/player index explicitly.
 func _make_transparent_button() -> Button:
     var button := Button.new()
     button.text = ""
