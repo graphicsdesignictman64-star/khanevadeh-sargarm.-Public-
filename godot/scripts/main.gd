@@ -83,6 +83,7 @@ var tic_select_layer: CanvasLayer
 var tic_select_root: Control
 var tic_small_button: Button
 var tic_large_button: Button
+var tic_cell_buttons: Array[Button] = []
 var ludo_select_layer: CanvasLayer
 var ludo_select_root: Control
 var ludo_count_buttons: Array[Button] = []
@@ -461,8 +462,15 @@ func _create_tic_select_controls() -> void:
         button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
         button.modulate = Color(1, 1, 1, 0)
         tic_select_root.add_child(button)
-    tic_small_button.pressed.connect(func(): _start_tic(3))
-    tic_large_button.pressed.connect(func(): _start_tic(5))
+    tic_small_button.pressed.connect(_start_tic.bind(3))
+    tic_large_button.pressed.connect(_start_tic.bind(5))
+    tic_small_button.pressed.connect(_start_tic.bind(3))
+    for i in range(25):
+        var cell_button := _make_transparent_button()
+        var cell_index := i
+        cell_button.pressed.connect(_on_tic_cell_pressed.bind(cell_index))
+        tic_select_root.add_child(cell_button)
+        tic_cell_buttons.append(cell_button)
     _sync_tic_select_controls()
 
 func _sync_tic_select_controls() -> void:
@@ -478,6 +486,52 @@ func _sync_tic_select_controls() -> void:
     var active := screen == "tic_select"
     tic_small_button.visible = active
     tic_large_button.visible = active
+    var board_active := screen == "tic"
+    var cell := tic_board_rect.size.x / float(maxi(1, tic_size))
+    for i in range(tic_cell_buttons.size()):
+        var button := tic_cell_buttons[i]
+        var row := int(i / tic_size)
+        var col := i % tic_size
+        button.position = tic_board_rect.position + Vector2(col, row) * cell
+        button.size = Vector2.ONE * cell
+        button.visible = board_active and i < tic_size * tic_size
+        button.disabled = not board_active or tic_winner != 0 or (NetworkManager.is_connected_to_room() and network_local_index != (network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index))
+        button.mouse_filter = Control.MOUSE_FILTER_STOP if button.visible else Control.MOUSE_FILTER_IGNORE
+
+func _make_transparent_button() -> Button:
+    var button := Button.new()
+    button.text = ""
+    button.flat = true
+    button.focus_mode = Control.FOCUS_NONE
+    button.mouse_filter = Control.MOUSE_FILTER_STOP
+    button.modulate = Color(1, 1, 1, 0)
+    button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+    button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+    button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+    button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+    return button
+
+func _on_tic_cell_pressed(index: int) -> void:
+    if screen != "tic" or tic_winner != 0 or index < 0 or index >= tic_cells.size():
+        return
+    if NetworkManager.is_connected_to_room():
+        var expected := network_tic_x_index if tic_turn == 1 else 1 - network_tic_x_index
+        if network_local_index != expected:
+            return
+    if tic_cells[index] != 0:
+        return
+    var row := int(index / tic_size)
+    var col := index % tic_size
+    tic_cells[index] = tic_turn
+    if _tic_has_won(row, col, tic_turn):
+        tic_winner = tic_turn
+        tic_winning_cells = _tic_get_winning_cells(row, col, tic_turn)
+    elif tic_cells.count(0) == 0:
+        tic_winner = 3
+    else:
+        tic_turn = 3 - tic_turn
+    queue_redraw()
+    call_deferred("_net_publish_state")
 
 func _create_ludo_input_controls() -> void:
     ludo_select_layer = CanvasLayer.new()
@@ -488,18 +542,8 @@ func _create_ludo_input_controls() -> void:
     ludo_select_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     ludo_select_layer.add_child(ludo_select_root)
     for i in range(3):
-        var button := Button.new()
-        button.text = ""
-        button.flat = true
-        button.focus_mode = Control.FOCUS_NONE
-        button.mouse_filter = Control.MOUSE_FILTER_STOP
-        button.modulate = Color(1, 1, 1, 0)
-        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
-        var player_index := i
-        button.pressed.connect(func(): _select_ludo_player_count(player_index))
+        var button := _make_transparent_button()
+        button.pressed.connect(_select_ludo_player_count.bind(i))
         ludo_select_root.add_child(button)
         ludo_count_buttons.append(button)
     _sync_ludo_input_controls()
@@ -534,19 +578,10 @@ func _create_chess_input_controls() -> void:
     chess_input_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
     chess_input_layer.add_child(chess_input_root)
     for i in range(64):
-        var button := Button.new()
-        button.text = ""
-        button.flat = true
-        button.focus_mode = Control.FOCUS_NONE
-        button.mouse_filter = Control.MOUSE_FILTER_STOP
-        button.modulate = Color(1, 1, 1, 0)
-        button.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-        button.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+        var button := _make_transparent_button()
         var file := i % 8
         var rank := int(i / 8)
-        button.pressed.connect(func(): _on_chess_cell_pressed(file, rank))
+        button.pressed.connect(_on_chess_cell_pressed.bind(file, rank))
         chess_input_root.add_child(button)
         chess_cell_buttons.append(button)
     _sync_chess_input_controls()
@@ -1478,21 +1513,6 @@ func _input(event: InputEvent) -> void:
                     _start_tic(tic_size)
             return
         if tic_board_rect.has_point(point):
-            var cell_w := tic_board_rect.size.x / float(tic_size)
-            var col := clampi(int((point.x - tic_board_rect.position.x) / cell_w), 0, tic_size - 1)
-            var row := clampi(int((point.y - tic_board_rect.position.y) / cell_w), 0, tic_size - 1)
-            var index := row * tic_size + col
-            if tic_cells[index] == 0:
-                tic_cells[index] = tic_turn
-                if _tic_has_won(row, col, tic_turn):
-                    tic_winner = tic_turn
-                    tic_winning_cells = _tic_get_winning_cells(row, col, tic_turn)
-                elif tic_cells.count(0) == 0:
-                    tic_winner = 3
-                else:
-                    tic_turn = 3 - tic_turn
-                queue_redraw()
-                call_deferred("_net_publish_state")
             return
     else:
         if point.y < 65 and point.x < 130:
