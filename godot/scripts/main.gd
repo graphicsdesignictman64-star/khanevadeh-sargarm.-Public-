@@ -1,10 +1,10 @@
 # Android APK build trigger; no gameplay changes.
 extends Node2D
 
-const BG := Color("#101b30")
-const PANEL := Color("#1b2b46")
+const BG := Color("#0b1427")
+const PANEL := Color("#1c304e")
 const CREAM := Color("#fff4df")
-const GOLD := Color("#ffc96b")
+const GOLD := Color("#ffd27a")
 const COLORS := [Color("#f20d16"), Color("#1018ef"), Color("#079b12"), Color("#fff000")]
 const PLAYER_NAMES := ["قرمز", "آبی", "سبز", "زرد"]
 const SAFE_CELLS := [0, 8, 10, 13, 21, 23, 26, 34, 36, 39, 47, 49]
@@ -719,8 +719,9 @@ func _new_game() -> void:
 func _draw() -> void:
     var size := get_viewport_rect().size
     draw_rect(Rect2(Vector2.ZERO, size), BG)
-    draw_circle(Vector2(size.x * 0.88, size.y * 0.10), size.x * 0.48, Color("#172c49"))
-    draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640"))
+    draw_circle(Vector2(size.x * 0.88, size.y * 0.10), size.x * 0.48, Color("#172c49", 0.78))
+    draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640", 0.82))
+    draw_circle(Vector2(size.x * 0.52, size.y * 0.52), size.x * 0.62, Color("#14243d", 0.22))
     if screen == "home":
         _draw_home(size)
     elif screen == "help":
@@ -754,6 +755,7 @@ func _home_tile_rect(index: int, size: Vector2) -> Rect2:
 
 ## Home menu footer navigation: help, about, and exit.
 func _draw_home(size: Vector2) -> void:
+    _panel(Rect2(24, 42, size.x - 48, 88), Color("#172b47"), 26)
     _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("همه بازی‌ها آفلاین و روی همین گوشی قابل بازی‌اند", Rect2(24, 120, size.x - 48, 38), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
     _panel(Rect2(24, 170, size.x - 48, 205), Color("#263f60"), 28)
@@ -765,8 +767,9 @@ func _draw_home(size: Vector2) -> void:
     var symbols := ["●", "×  ○", "♞", "✎"]
     for i in range(4):
         var rect := _home_tile_rect(i, size)
-        _panel(rect, PANEL, 22)
-        draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 34, Color(COLORS[i], 0.20))
+        _panel(rect, Color("#213956"), 22)
+        draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 36, Color(COLORS[i], 0.24))
+        draw_arc(Vector2(rect.get_center().x, rect.position.y + 55), 38, 0, TAU, 48, Color(COLORS[i], 0.38), 1.5, true)
         _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, rect.size.x - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
         _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, rect.size.x - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
         _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
@@ -910,7 +913,8 @@ func _draw_chess(size: Vector2) -> void:
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
     var cell := side / 8.0
     var glyphs := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
-    draw_rect(chess_board_rect.grow(5.0), Color("#c59b67"), true)
+    draw_rect(chess_board_rect.grow(9.0), Color("#c59b67"), true)
+    draw_rect(chess_board_rect.grow(5.0), Color("#f0d7a8"), false, 2.0)
     for rank in range(8):
         for file in range(8):
             var rect := Rect2(chess_board_rect.position + Vector2(file, rank) * cell, Vector2.ONE * cell)
@@ -1161,8 +1165,9 @@ func _draw_tic(size: Vector2) -> void:
         for col in range(tic_size):
             var rect := Rect2(tic_board_rect.position + Vector2(col, row) * cell_w, Vector2.ONE * cell_w)
             var cell_index := row * tic_size + col
-            draw_rect(rect, Color("#ffe2a3") if cell_index in tic_winning_cells else Color("#f7edda"), true)
+            draw_rect(rect, Color("#ffe2a3") if cell_index in tic_winning_cells else Color("#f8f1e4"), true)
             draw_rect(rect, Color("#405775"), false, 2.5)
+            draw_line(rect.position + Vector2(5, 5), rect.position + Vector2(rect.size.x - 5, 5), Color(1, 1, 1, 0.28), 1.0, true)
             var mark: int = tic_cells[cell_index]
             if mark == 1:
                 var inset := cell_w * 0.25
@@ -1396,12 +1401,15 @@ func _panel(rect: Rect2, color: Color, radius: float) -> void:
     style.bg_color = color
     style.set_corner_radius_all(int(radius))
     style.shadow_color = Color(0, 0, 0, 0.22)
-    style.shadow_size = 7
-    style.shadow_offset = Vector2(0, 4)
+    style.shadow_size = 11
+    style.shadow_offset = Vector2(0, 5)
     style.border_width_left = 1
     style.border_width_top = 1
-    style.border_color = Color(1, 1, 1, 0.08)
+    style.border_width_right = 1
+    style.border_width_bottom = 1
+    style.border_color = Color(0.72, 0.88, 1.0, 0.17)
     draw_style_box(style, rect)
+    draw_line(rect.position + Vector2(radius, 1.0), rect.position + Vector2(rect.size.x - radius, 1.0), Color(1, 1, 1, 0.12), 1.2, true)
 
 func _input(event: InputEvent) -> void:
     var point := Vector2.ZERO
