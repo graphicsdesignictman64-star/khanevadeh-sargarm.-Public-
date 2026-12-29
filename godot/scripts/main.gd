@@ -1,10 +1,10 @@
 # Android APK build trigger; no gameplay changes.
 extends Node2D
 
-const BG := Color("#0b1427")
-const PANEL := Color("#1c304e")
-const CREAM := Color("#fff4df")
-const GOLD := Color("#ffd27a")
+const BG := Color("#050b35")
+const PANEL := Color("#102b72")
+const CREAM := Color("#f5f8ff")
+const GOLD := Color("#35d9ff")
 const COLORS := [Color("#f20d16"), Color("#1018ef"), Color("#079b12"), Color("#fff000")]
 const PLAYER_NAMES := ["قرمز", "آبی", "سبز", "زرد"]
 const SAFE_CELLS := [0, 8, 10, 13, 21, 23, 26, 34, 36, 39, 47, 49]
@@ -719,9 +719,10 @@ func _new_game() -> void:
 func _draw() -> void:
     var size := get_viewport_rect().size
     draw_rect(Rect2(Vector2.ZERO, size), BG)
-    draw_circle(Vector2(size.x * 0.88, size.y * 0.10), size.x * 0.48, Color("#172c49", 0.78))
-    draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.38, Color("#142640", 0.82))
-    draw_circle(Vector2(size.x * 0.52, size.y * 0.52), size.x * 0.62, Color("#14243d", 0.22))
+    draw_circle(Vector2(size.x * 0.88, size.y * 0.10), size.x * 0.54, Color("#102c91", 0.58))
+    draw_circle(Vector2(size.x * 0.04, size.y * 0.82), size.x * 0.42, Color("#082b80", 0.55))
+    draw_circle(Vector2(size.x * 0.52, size.y * 0.52), size.x * 0.62, Color("#071e67", 0.30))
+    draw_arc(Vector2(size.x * 0.92, size.y * 0.88), size.x * 0.43, 3.2, 5.8, 64, Color("#174ce0", 0.30), 3.0, true)
     if screen == "home":
         _draw_home(size)
     elif screen == "help":
@@ -755,35 +756,43 @@ func _home_tile_rect(index: int, size: Vector2) -> Rect2:
 
 ## Home menu footer navigation: help, about, and exit.
 func _draw_home(size: Vector2) -> void:
-    _panel(Rect2(24, 42, size.x - 48, 88), Color("#172b47"), 26)
-    _text("خانواده سرگرم", Rect2(24, 52, size.x - 48, 68), 48, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("همه بازی‌ها آفلاین و روی همین گوشی قابل بازی‌اند", Rect2(24, 120, size.x - 48, 38), 19, Color("#b7c8df"), HORIZONTAL_ALIGNMENT_CENTER)
-    _panel(Rect2(24, 170, size.x - 48, 205), Color("#263f60"), 28)
-    draw_circle(Vector2(size.x * 0.5, 255), 66, Color("#345b80"))
+    # Glossy neon header and hero banner; all original touch rectangles stay unchanged.
+    _panel(Rect2(24, 42, size.x - 48, 88), Color("#09266e"), 28)
+    draw_arc(Rect2(28, 46, size.x - 56, 80).get_center(), 42, 0.1, PI - 0.1, 64, Color("#25d9ff", 0.72), 2.0, true)
+    _text_bold("♛  خانواده سرگرم  ♟", Rect2(24, 48, size.x - 48, 58), 39, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text("همه بازی‌ها؛ همین‌جا، کنار هم", Rect2(24, 112, size.x - 48, 38), 18, Color("#b9eaff"), HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, 170, size.x - 48, 205), Color("#073eaa"), 30)
+    draw_circle(Vector2(size.x * 0.5, 255), 78, Color("#0b7fff", 0.30))
+    draw_arc(Vector2(size.x * 0.5, 255), 91, 0.2, 5.9, 64, Color("#22dcff", 0.95), 4.0, true)
+    draw_arc(Vector2(size.x * 0.5, 255), 102, 3.3, 6.0, 64, Color("#5964ff", 0.85), 2.0, true)
     _draw_die(Vector2(size.x * 0.5, 255), 1.0, 5)
-    _text("بازی کن، بخند، کنار هم باش", Rect2(36, 326, size.x - 72, 32), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-    _text("بازی‌ها", Rect2(30, 408, size.x - 60, 42), 27, CREAM)
+    _text_bold("بازی کن، بخند، کنار هم باش", Rect2(36, 326, size.x - 72, 32), 21, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _text_bold("🎮  بازی‌ها", Rect2(30, 408, size.x - 60, 42), 28, CREAM)
+    draw_line(Vector2(160, 429), Vector2(size.x - 28, 429), Color("#1879ed", 0.85), 2.0, true)
     var labels := ["منچ", "دوز", "شطرنج", "اسم‌فامیل"]
     var symbols := ["●", "×  ○", "♞", "✎"]
+    var tile_colors := [Color("#123cbd"), Color("#0756bd"), Color("#087e68"), Color("#a45a08")]
     for i in range(4):
         var rect := _home_tile_rect(i, size)
-        _panel(rect, Color("#213956"), 22)
-        draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 36, Color(COLORS[i], 0.24))
-        draw_arc(Vector2(rect.get_center().x, rect.position.y + 55), 38, 0, TAU, 48, Color(COLORS[i], 0.38), 1.5, true)
-        _text(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 25, rect.size.x - 16, 55), 38, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
-        _text(labels[i], Rect2(rect.position.x + 8, rect.position.y + 103, rect.size.x - 16, 40), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
-        _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#a9bad0"), HORIZONTAL_ALIGNMENT_CENTER)
-    _panel(Rect2(24, size.y - 142, size.x - 48, 40), Color("#24495b"), 14)
-    _text("اتصال چندگوشی با وای‌فای یا هات‌اسپات", Rect2(34, size.y - 138, size.x - 68, 32), 17, Color("#6fe0cf"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(rect, tile_colors[i], 24)
+        draw_circle(Vector2(rect.get_center().x, rect.position.y + 55), 42, Color(COLORS[i], 0.24))
+        draw_arc(Vector2(rect.get_center().x, rect.position.y + 55), 45, 0, TAU, 56, Color(COLORS[i], 0.82), 2.4, true)
+        _text_bold(symbols[i], Rect2(rect.position.x + 8, rect.position.y + 20, rect.size.x - 16, 62), 42, COLORS[i], HORIZONTAL_ALIGNMENT_CENTER)
+        _text_bold(labels[i], Rect2(rect.position.x + 8, rect.position.y + 98, rect.size.x - 16, 42), 29, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _text("بازی تک‌گوشی", Rect2(rect.position.x + 8, rect.position.y + 139, rect.size.x - 16, 25), 16, Color("#c4dcff"), HORIZONTAL_ALIGNMENT_CENTER)
+        draw_circle(Vector2(rect.end.x - 34, rect.get_center().y), 18, Color("#164fc0", 0.9))
+        _text("›", Rect2(rect.end.x - 49, rect.get_center().y - 22, 30, 42), 30, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+    _panel(Rect2(24, size.y - 142, size.x - 48, 40), Color("#0a3d8b"), 18)
+    _text("◉  اتصال چندگوشی با وای‌فای یا هات‌اسپات  ◉", Rect2(34, size.y - 138, size.x - 68, 32), 17, Color("#63eaff"), HORIZONTAL_ALIGNMENT_CENTER)
     var footer_gap := 8.0
     var footer_width := (size.x - 48.0 - footer_gap * 2.0) / 3.0
     var footer_y := size.y - 88.0
-    var footer_labels := ["راهنما", "درباره ما", "خروج"]
-    var footer_colors := [Color("#315b78"), Color("#315b78"), Color("#75424b")]
+    var footer_labels := ["★  راهنما", "▥  درباره ما", "خروج  ⇥"]
+    var footer_colors := [Color("#3924c8"), Color("#0758ce"), Color("#c51d65")]
     for i in range(3):
         var footer_rect := Rect2(24.0 + i * (footer_width + footer_gap), footer_y, footer_width, 54.0)
-        _panel(footer_rect, footer_colors[i], 14)
-        _text(footer_labels[i], footer_rect.grow(-3.0), 19, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(footer_rect, footer_colors[i], 22)
+        _text_bold(footer_labels[i], footer_rect.grow(-3.0), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
 func _draw_help(size: Vector2) -> void:
     _draw_icon_button("⌂ بازگشت", Rect2(14, 14, 154, 54))
@@ -857,8 +866,8 @@ func _draw_ludo(size: Vector2) -> void:
         _text(["۲ بازیکن", "۳ بازیکن", "۴ بازیکن"][i], player_rect.grow(-3), 20, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     var blockade_rect := _ludo_option_rect(0, size)
     var capture_rect := _ludo_option_rect(1, size)
-    _panel(blockade_rect, Color("#38634e") if blockades_enabled else Color("#34465c"), 13)
-    _panel(capture_rect, Color("#38634e") if capture_bonus_enabled else Color("#34465c"), 13)
+    _panel(blockade_rect, Color("#38634e") if blockades_enabled else Color("#f4f8ff"), 13)
+    _panel(capture_rect, Color("#38634e") if capture_bonus_enabled else Color("#f4f8ff"), 13)
     _text("سد: " + ("روشن" if blockades_enabled else "خاموش"), blockade_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     _text("پاداش زدن: " + ("روشن" if capture_bonus_enabled else "خاموش"), capture_rect.grow(-3), 18, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
 
@@ -913,14 +922,14 @@ func _draw_chess(size: Vector2) -> void:
     chess_board_rect = Rect2((size.x - side) * 0.5, 158, side, side)
     var cell := side / 8.0
     var glyphs := {"K":"♔","Q":"♕","R":"♖","B":"♗","N":"♘","P":"♙","k":"♚","q":"♛","r":"♜","b":"♝","n":"♞","p":"♟"}
-    draw_rect(chess_board_rect.grow(9.0), Color("#c59b67"), true)
-    draw_rect(chess_board_rect.grow(5.0), Color("#f0d7a8"), false, 2.0)
+    draw_rect(chess_board_rect.grow(11.0), Color("#081a58"), true)
+    draw_rect(chess_board_rect.grow(5.0), Color("#27d7ff"), false, 3.0)
     for rank in range(8):
         for file in range(8):
             var rect := Rect2(chess_board_rect.position + Vector2(file, rank) * cell, Vector2.ONE * cell)
             var coord := Vector2i(file, rank)
             var light := (rank + file) % 2 == 1
-            draw_rect(rect, Color("#f0d9b5") if light else Color("#8b6246"), true)
+            draw_rect(rect, Color("#1765b9") if light else Color("#09245e"), true)
             if chess_selected == coord:
                 draw_rect(rect, Color("#e8c84a", 0.68), true)
             elif coord in chess_legal_targets:
@@ -1165,16 +1174,16 @@ func _draw_tic(size: Vector2) -> void:
         for col in range(tic_size):
             var rect := Rect2(tic_board_rect.position + Vector2(col, row) * cell_w, Vector2.ONE * cell_w)
             var cell_index := row * tic_size + col
-            draw_rect(rect, Color("#ffe2a3") if cell_index in tic_winning_cells else Color("#f8f1e4"), true)
-            draw_rect(rect, Color("#405775"), false, 2.5)
+            draw_rect(rect, Color("#1267ad") if cell_index in tic_winning_cells else (Color("#103b88") if (row + col) % 2 == 0 else Color("#081f62")), true)
+            draw_rect(rect, Color("#35d9ff"), false, 2.5)
             draw_line(rect.position + Vector2(5, 5), rect.position + Vector2(rect.size.x - 5, 5), Color(1, 1, 1, 0.28), 1.0, true)
             var mark: int = tic_cells[cell_index]
             if mark == 1:
                 var inset := cell_w * 0.25
-                draw_line(rect.position + Vector2(inset, inset), rect.end - Vector2(inset, inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
-                draw_line(Vector2(rect.end.x - inset, rect.position.y + inset), Vector2(rect.position.x + inset, rect.end.y - inset), Color("#e34c50"), maxf(5.0, cell_w * 0.075), true)
+                draw_line(rect.position + Vector2(inset, inset), rect.end - Vector2(inset, inset), Color("#ff4e83"), maxf(5.0, cell_w * 0.075), true)
+                draw_line(Vector2(rect.end.x - inset, rect.position.y + inset), Vector2(rect.position.x + inset, rect.end.y - inset), Color("#ff4e83"), maxf(5.0, cell_w * 0.075), true)
             elif mark == 2:
-                draw_arc(rect.get_center(), cell_w * 0.29, 0, TAU, 48, Color("#2677c9"), maxf(5.0, cell_w * 0.075), true)
+                draw_arc(rect.get_center(), cell_w * 0.29, 0, TAU, 48, Color("#38e6ff"), maxf(5.0, cell_w * 0.075), true)
     var bottom_action := Rect2(90, size.y - 112.0, size.x - 180.0, 82.0)
     if tic_winner != 0:
         _panel(bottom_action, Color("#31506b"), 20)
@@ -1400,16 +1409,16 @@ func _panel(rect: Rect2, color: Color, radius: float) -> void:
     var style := StyleBoxFlat.new()
     style.bg_color = color
     style.set_corner_radius_all(int(radius))
-    style.shadow_color = Color(0, 0, 0, 0.22)
-    style.shadow_size = 11
-    style.shadow_offset = Vector2(0, 5)
-    style.border_width_left = 1
-    style.border_width_top = 1
-    style.border_width_right = 1
-    style.border_width_bottom = 1
-    style.border_color = Color(0.72, 0.88, 1.0, 0.17)
+    style.shadow_color = Color("#087bff", 0.42)
+    style.shadow_size = 16
+    style.shadow_offset = Vector2(0, 6)
+    style.border_width_left = 2
+    style.border_width_top = 2
+    style.border_width_right = 2
+    style.border_width_bottom = 2
+    style.border_color = Color("#28cfff", 0.72)
     draw_style_box(style, rect)
-    draw_line(rect.position + Vector2(radius, 1.0), rect.position + Vector2(rect.size.x - radius, 1.0), Color(1, 1, 1, 0.12), 1.2, true)
+    draw_line(rect.position + Vector2(radius, 2.0), rect.position + Vector2(rect.size.x - radius, 2.0), Color("#b9f4ff", 0.42), 1.8, true)
 
 func _input(event: InputEvent) -> void:
     var point := Vector2.ZERO
@@ -1851,56 +1860,56 @@ func _sf_add_word() -> void:
     queue_redraw()
 
 func _draw_sf(size: Vector2) -> void:
-    draw_rect(Rect2(Vector2.ZERO, size), Color("#26364a"))
+    draw_rect(Rect2(Vector2.ZERO, size), Color("#050b35"))
+    draw_circle(Vector2(size.x * 0.9, size.y * 0.12), size.x * 0.5, Color("#10378c", 0.55))
     _draw_icon_button("⌂ خانه", Rect2(14, 14, 142, 54))
-    # A warm sheet of ruled notebook paper.
     var paper := Rect2(22, 86, size.x - 44, size.y - 120)
-    _panel(paper, Color("#f7f0dc"), 12)
-    draw_rect(Rect2(paper.position + Vector2(0, 4), Vector2(paper.size.x, 3)), Color("#e5d8bb"))
+    _panel(paper, Color("#0a286d"), 24)
+    draw_rect(Rect2(paper.position + Vector2(0, 4), Vector2(paper.size.x, 3)), Color("#27cfff", 0.65))
     for y in range(190, int(size.y - 65), 52):
-        draw_line(Vector2(42, y), Vector2(size.x - 42, y), Color("#c8d8e5"), 1.2)
-    draw_line(Vector2(57, 110), Vector2(57, size.y - 48), Color("#d98d8d"), 2.0)
-    _text("اسم‌فامیل", Rect2(78, 105, size.x - 150, 48), 28, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        draw_line(Vector2(42, y), Vector2(size.x - 42, y), Color("#2464b9", 0.42), 1.2)
+    draw_line(Vector2(57, 110), Vector2(57, size.y - 48), Color("#27dfff", 0.65), 2.0)
+    _text_bold("اسم‌فامیل", Rect2(78, 105, size.x - 150, 48), 28, CREAM, HORIZONTAL_ALIGNMENT_CENTER)
     if screen == "sf_setup":
-        _text("تعداد بازیکنان (۲ تا ۱۰ نفر)", Rect2(70, 235, size.x - 140, 55), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("تعداد بازیکنان (۲ تا ۱۰ نفر)", Rect2(70, 235, size.x - 140, 55), 25, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(9):
             var r := Rect2(34 + (i % 3) * ((size.x - 68) / 3.0), 330 + (i / 3) * 62, (size.x - 82) / 3.0, 54)
-            _panel(r, Color("#e8dfc9"), 8)
-            _text(str(i + 2) + " نفر", r, 20, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+            _panel(r, Color("#123e91"), 8)
+            _text(str(i + 2) + " نفر", r, 20, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
             if sf_selected_players == i + 2:
-                draw_rect(r, Color("#7d9aab"), false, 3)
-        _panel(Rect2(70, 535, size.x - 140, 64), Color("#d6e4d6"), 8)
-        _text("▶ شروع بازی", Rect2(70, 535, size.x - 140, 64), 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
-        _panel(Rect2(70, 620, size.x - 140, 64), Color("#e8dfc9"), 8)
-        _text("ورود تولیدکننده", Rect2(70, 620, size.x - 140, 64), 21, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+                draw_rect(r, Color("#26dfff"), false, 3)
+        _panel(Rect2(70, 535, size.x - 140, 64), Color("#075bb4"), 8)
+        _text("▶ شروع بازی", Rect2(70, 535, size.x - 140, 64), 24, Color("#effaff"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 620, size.x - 140, 64), Color("#123e91"), 8)
+        _text("ورود تولیدکننده", Rect2(70, 620, size.x - 140, 64), 21, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_entry":
         var sf_current_name := NetworkManager.local_player_name if NetworkManager.is_connected_to_room() else "بازیکن " + str(sf_player_index + 1)
-        _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#a34c43"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#42e2ff"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(SF_CATEGORIES.size()):
             var y := 244.0 + i * 52.0
             _text_bold(SF_CATEGORIES[i], Rect2(62.0, y, 70.0, 34.0), 19, Color("#26364a"), HORIZONTAL_ALIGNMENT_RIGHT)
-        _panel(Rect2(70, 850, size.x - 140, 62), Color("#d6e4d6"), 8)
-        _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(Rect2(70, 850, size.x - 140, 62), Color("#075bb4"), 8)
+        _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#effaff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
-        _text("بخش تولیدکننده", Rect2(70, 230, size.x - 140, 60), 26, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        _text("رمز ورود بخش مدیریت را وارد کن.", Rect2(65, 300, size.x - 130, 75), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("بخش تولیدکننده", Rect2(70, 230, size.x - 140, 60), 26, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("رمز ورود بخش مدیریت را وارد کن.", Rect2(65, 300, size.x - 130, 75), 17, Color("#b8d7ff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin":
-        _text("مدیریت بانک واژه", Rect2(70, 240, size.x - 140, 60), 25, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        _text("دسته را انتخاب کن و واژه تازه را اضافه کن.", Rect2(65, 315, size.x - 130, 55), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
-        _text("واژه‌های ثبت‌شده: " + str(_sf_word_count()), Rect2(65, 660, size.x - 130, 48), 17, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("مدیریت بانک واژه", Rect2(70, 240, size.x - 140, 60), 25, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("دسته را انتخاب کن و واژه تازه را اضافه کن.", Rect2(65, 315, size.x - 130, 55), 17, Color("#b8d7ff"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("واژه‌های ثبت‌شده: " + str(_sf_word_count()), Rect2(65, 660, size.x - 130, 48), 17, Color("#b8d7ff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_wait":
-        _text("پاسخ شما ثبت شد", Rect2(70, 300, size.x - 140, 70), 28, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
-        _text("تا ثبت پاسخ همه بازیکنان صبر کن.", Rect2(70, 390, size.x - 140, 70), 21, Color("#596778"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("پاسخ شما ثبت شد", Rect2(70, 300, size.x - 140, 70), 28, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("تا ثبت پاسخ همه بازیکنان صبر کن.", Rect2(70, 390, size.x - 140, 70), 21, Color("#b8d7ff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_result":
-        _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+        _text("نتیجه برگه‌ها", Rect2(70, 205, size.x - 140, 60), 27, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
         var result_row_height := minf(82.0, (size.y - 430.0) / float(maxi(1, sf_players)))
         for p in range(sf_players):
             var y := 280.0 + p * result_row_height
             var result_name := str(sf_network_names[p]) if NetworkManager.is_connected_to_room() and p < sf_network_names.size() else "بازیکن " + str(p + 1)
-            _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, result_row_height - 4.0), 20, Color("#34465c"), HORIZONTAL_ALIGNMENT_CENTER)
+            _text(result_name + " : " + str(sf_scores[p]) + " امتیاز", Rect2(80, y, size.x - 160, result_row_height - 4.0), 20, Color("#f4f8ff"), HORIZONTAL_ALIGNMENT_CENTER)
         var next_round_rect := Rect2(70, size.y - 105.0, size.x - 140, 64)
-        _panel(next_round_rect, Color("#d6e4d6"), 8)
-        _text("↻ دور بعد", next_round_rect, 24, Color("#294d3a"), HORIZONTAL_ALIGNMENT_CENTER)
+        _panel(next_round_rect, Color("#075bb4"), 8)
+        _text("↻ دور بعد", next_round_rect, 24, Color("#effaff"), HORIZONTAL_ALIGNMENT_CENTER)
     _text(sf_notice, Rect2(40, size.y - 78, size.x - 80, 48), 16, Color("#fff4df"), HORIZONTAL_ALIGNMENT_CENTER)
 
 func _sf_handle_input(point: Vector2, size: Vector2) -> void:
