@@ -1616,16 +1616,24 @@ func _sf_init() -> void:
         field.placeholder_text = "اینجا بنویس..."
         field.alignment = HORIZONTAL_ALIGNMENT_RIGHT
         field.max_length = 28
-        field.add_theme_font_size_override("font_size", 19)
+        field.add_theme_font_size_override("font_size", 24)
         var style := StyleBoxFlat.new()
-        style.bg_color = Color("#fffdf4")
-        style.border_color = Color("#d8cbb1")
-        style.border_width_bottom = 2
-        style.set_corner_radius_all(3)
+        style.bg_color = Color("#f7fbff")
+        style.border_color = Color("#35d9ff")
+        style.border_width_left = 2
+        style.border_width_top = 2
+        style.border_width_right = 2
+        style.border_width_bottom = 3
+        style.set_corner_radius_all(10)
+        style.content_margin_left = 12
+        style.content_margin_right = 12
+        style.content_margin_top = 5
+        style.content_margin_bottom = 5
         field.add_theme_stylebox_override("normal", style)
         field.add_theme_stylebox_override("focus", style)
         field.add_theme_color_override("font_color", Color("#26364a"))
-        field.add_theme_color_override("font_placeholder_color", Color("#9b9b91"))
+        field.add_theme_color_override("font_placeholder_color", Color("#687d9b"))
+        field.add_theme_color_override("caret_color", Color("#075bb4"))
         field.visible = false
         sf_root.add_child(field)
         sf_fields.append(field)
@@ -1658,13 +1666,13 @@ func _sf_sync_controls() -> void:
         return
     var size := get_viewport_rect().size
     var active := screen == "sf_entry"
-    var top := 246.0
-    var gap_y := 52.0
+    var top := 242.0
+    var gap_y := 54.0
     for i in range(sf_fields.size()):
         var field := sf_fields[i]
         field.visible = active
-        field.position = Vector2(140.0, top + i * gap_y)
-        field.size = Vector2(maxf(170.0, size.x - 170.0), 30.0)
+        field.position = Vector2(170.0, top + i * gap_y)
+        field.size = Vector2(maxf(190.0, size.x - 205.0), 44.0)
     sf_admin_password.visible = screen == "sf_admin_login" or screen == "sf_admin_setup"
     sf_admin_password.position = Vector2(48, 390)
     sf_admin_password.size = Vector2(size.x - 96, 64)
@@ -1886,8 +1894,8 @@ func _draw_sf(size: Vector2) -> void:
         var sf_current_name := NetworkManager.local_player_name if NetworkManager.is_connected_to_room() else "بازیکن " + str(sf_player_index + 1)
         _text("حرف: " + sf_letter + "     " + sf_current_name, Rect2(75, 165, size.x - 125, 48), 23, Color("#42e2ff"), HORIZONTAL_ALIGNMENT_CENTER)
         for i in range(SF_CATEGORIES.size()):
-            var y := 244.0 + i * 52.0
-            _text_bold(SF_CATEGORIES[i], Rect2(62.0, y, 70.0, 34.0), 19, Color("#26364a"), HORIZONTAL_ALIGNMENT_RIGHT)
+            var y := 242.0 + i * 54.0
+            _text_bold(SF_CATEGORIES[i], Rect2(38.0, y, 118.0, 44.0), 22, Color("#f5f8ff"), HORIZONTAL_ALIGNMENT_RIGHT)
         _panel(Rect2(70, 850, size.x - 140, 62), Color("#075bb4"), 8)
         _text("✓ ثبت برگه و تحویل نوبت", Rect2(70, 850, size.x - 140, 62), 19, Color("#effaff"), HORIZONTAL_ALIGNMENT_CENTER)
     elif screen == "sf_admin_login" or screen == "sf_admin_setup":
